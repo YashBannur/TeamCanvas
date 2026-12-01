@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -14,6 +14,7 @@ import Invitations from './pages/Invitations/Invitations';
 import Profile from './pages/Profile/Profile';
 import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications/Notifications';
+import Attendance from './pages/Attendance/Attendance';
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
                 <Route path="/workspaces" element={<Workspaces />} />
                 <Route path="/workspaces/:workspaceId" element={<WorkspaceDetail />} />
                 <Route path="/projects/:projectId" element={<ProjectDetail />} />
+                <Route path="/attendance" element={<Attendance />} />
                 <Route path="/invitations" element={<Invitations />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/notifications" element={<Notifications />} />

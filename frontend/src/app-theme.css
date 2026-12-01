@@ -1,0 +1,459 @@
+:root {
+  color-scheme: light;
+  --app-bg: #f5f7fc;
+  --app-card: #ffffff;
+  --app-text: #17172b;
+  --app-muted: #68738a;
+  --app-border: #e3e8f1;
+  --app-hover: #f1f3fa;
+  --app-soft: #f8f9fd;
+  --app-input: #ffffff;
+  --app-shadow: 0 18px 50px rgb(28 35 68 / 8%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #10121a;
+  --app-card: #191c27;
+  --app-text: #f1f2f8;
+  --app-muted: #a5adbf;
+  --app-border: #2d3242;
+  --app-hover: #232735;
+  --app-soft: #141722;
+  --app-input: #121520;
+  --app-shadow: 0 18px 50px rgb(0 0 0 / 26%);
+}
+
+.app-shell {
+  --primary-color: #6258e8;
+  --primary-hover: #5145e5;
+  --bg-color: var(--app-bg);
+  --card-bg: var(--app-card);
+  --text-color: var(--app-text);
+  --text-primary: var(--app-text);
+  --text-secondary: var(--app-muted);
+  --border-color: var(--app-border);
+  --app-hover-bg: var(--app-hover);
+  --app-soft-bg: var(--app-soft);
+
+  color: var(--app-text);
+  background:
+    radial-gradient(ellipse at 5% 0%, rgb(98 88 232 / 5%), transparent 34%),
+    var(--app-bg);
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+:root[data-theme='dark'] .app-shell {
+  --primary-color: #a49aff;
+  --primary-hover: #b8b0ff;
+
+  background:
+    radial-gradient(ellipse at 5% 0%, rgb(124 110 255 / 10%), transparent 36%),
+    var(--app-bg);
+}
+
+.app-shell .app-sidebar,
+.app-shell .sidebar-footer,
+.app-shell .app-topbar,
+.app-shell .stat-card,
+.app-shell .dashboard-panel,
+.app-shell .dashboard-task-item,
+.app-shell .dashboard-project-item,
+.app-shell .workspace-card,
+.app-shell .members-section,
+.app-shell .settings-card,
+.app-shell .project-header-card,
+.app-shell .project-activity,
+.app-shell .project-members,
+.app-shell .notification-card,
+.app-shell .invitation-card,
+.app-shell .profile-card,
+.app-shell .task-card,
+.app-shell .task-list-view,
+.app-shell .task-list-table-container,
+.app-shell .analytics-metric,
+.app-shell .analytics-chart-card {
+  color: var(--app-text);
+  background-color: var(--app-card);
+  border-color: var(--app-border);
+}
+
+/* Project view tabs */
+
+.app-shell .view-toggle-group {
+  color: var(--app-muted) !important;
+  background: var(--app-soft) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .view-toggle-btn {
+  color: var(--app-muted) !important;
+  background: transparent !important;
+}
+
+.app-shell .view-toggle-btn:hover {
+  color: var(--app-text) !important;
+  background: var(--app-hover) !important;
+}
+
+.app-shell .view-toggle-btn.active {
+  color: var(--app-text) !important;
+  background: var(--app-card) !important;
+  border-color: var(--app-border) !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+/* Board */
+
+.app-shell .kanban-column {
+  color: var(--app-text);
+  background: var(--app-soft) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .kanban-column-header,
+.app-shell .kanban-column-footer,
+.app-shell .task-card {
+  color: var(--app-text);
+  background: var(--app-card) !important;
+  border-color: var(--app-border) !important;
+}
+
+/* List */
+
+.app-shell .task-table th,
+.app-shell .task-table thead {
+  color: var(--app-muted) !important;
+  background: var(--app-soft) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .task-table td {
+  color: var(--app-text) !important;
+  background: var(--app-card) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .task-table tbody tr:hover td {
+  color: var(--app-text) !important;
+  background: var(--app-hover) !important;
+}
+
+.app-shell .task-pagination {
+  color: var(--app-muted) !important;
+  background: var(--app-card) !important;
+  border-color: var(--app-border) !important;
+}
+
+/* Analytics */
+
+.app-shell .analytics-metric,
+.app-shell .analytics-chart-card {
+  color: var(--app-text) !important;
+  background: var(--app-card) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .analytics-metric__label,
+.app-shell .analytics-chart-empty {
+  color: var(--app-muted) !important;
+}
+
+.app-shell .analytics-metric__value,
+.app-shell .analytics-chart-card h2 {
+  color: var(--app-text) !important;
+}
+
+.app-shell .analytics-controls input,
+.app-shell .analytics-date-input,
+.app-shell input[type='date'] {
+  color: var(--app-text) !important;
+  background: var(--app-input) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .recharts-cartesian-axis-tick-value,
+.app-shell .recharts-text {
+  fill: var(--app-muted) !important;
+}
+
+.app-shell .recharts-cartesian-grid line {
+  stroke: var(--app-border) !important;
+}
+
+.app-shell .recharts-tooltip-wrapper .recharts-default-tooltip {
+  color: var(--app-text) !important;
+  background: var(--app-card) !important;
+  border: 1px solid var(--app-border) !important;
+  border-radius: 8px;
+  box-shadow: var(--app-shadow);
+}
+
+/* Activity */
+
+.app-shell .project-activity,
+.app-shell .project-activity h2,
+.app-shell .project-activity p,
+.app-shell .project-activity span,
+.app-shell .project-activity strong,
+.app-shell .project-activity__description {
+  color: var(--app-text) !important;
+}
+
+.app-shell .project-activity__details,
+.app-shell .project-activity__time,
+.app-shell .project-activity__header p {
+  color: var(--app-muted) !important;
+}
+
+/* Project members and the row action menu */
+
+.app-shell .project-members__table thead,
+.app-shell .project-members__table th {
+  color: var(--app-muted) !important;
+  background: var(--app-soft) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .project-members__table td {
+  color: var(--app-text) !important;
+  background: var(--app-card) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-shell .project-members__table tbody tr:hover td {
+  background: var(--app-hover) !important;
+}
+
+.app-shell .project-members__menu {
+  top: auto !important;
+  bottom: calc(100% + 6px) !important;
+  right: 0 !important;
+  z-index: 50 !important;
+  color: var(--app-text) !important;
+  background: var(--app-card) !important;
+  border: 1px solid var(--app-border) !important;
+  box-shadow: var(--app-shadow);
+}
+
+.app-shell .project-members__menu button {
+  color: var(--app-text) !important;
+  background: transparent !important;
+}
+
+.app-shell .project-members__menu button:hover {
+  color: #ef4444 !important;
+  background: color-mix(in srgb, #ef4444 10%, var(--app-card)) !important;
+}
+
+/* Form controls */
+
+.app-shell input:not([type='checkbox']),
+.app-shell textarea,
+.app-shell select,
+.app-shell .filter-input,
+.app-shell .filter-select,
+.app-shell .inline-add-task-input,
+.app-shell .tc-form-field__input,
+.app-shell .tc-form-field__textarea,
+.app-shell .tc-form-field__select {
+  color: var(--app-text);
+  background: var(--app-input);
+  border-color: var(--app-border);
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: var(--app-muted);
+  opacity: 0.85;
+}
+
+.app-shell .tc-modal__footer,
+.app-shell .tc-empty-state__icon {
+  background: var(--app-soft);
+}
+
+/* The task dialog is rendered outside .app-shell in a portal. */
+
+:root[data-theme='dark'] .tc-modal-backdrop {
+  background: rgb(5 7 14 / 76%);
+  backdrop-filter: blur(5px);
+}
+
+:root[data-theme='dark'] .tc-modal {
+  color: var(--app-text);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+:root[data-theme='dark'] .tc-modal__header,
+:root[data-theme='dark'] .tc-modal__body,
+:root[data-theme='dark'] .tc-modal__footer {
+  color: var(--app-text);
+  background: var(--app-card);
+  border-color: var(--app-border);
+}
+
+:root[data-theme='dark'] .tc-modal input:not([type='checkbox']),
+:root[data-theme='dark'] .tc-modal textarea,
+:root[data-theme='dark'] .tc-modal select {
+  color: var(--app-text);
+  background: var(--app-input);
+  border-color: var(--app-border);
+}
+
+:root[data-theme='dark'] .tc-modal input::placeholder,
+:root[data-theme='dark'] .tc-modal textarea::placeholder {
+  color: var(--app-muted);
+}
+
+:root[data-theme='dark'] .tc-modal .task-modal-tabs {
+  border-color: var(--app-border);
+}
+
+:root[data-theme='dark'] .tc-modal .task-modal-tab {
+  color: var(--app-muted);
+}
+
+:root[data-theme='dark'] .tc-modal .task-modal-tab:hover {
+  color: var(--app-text);
+  background: var(--app-hover);
+}
+
+:root[data-theme='dark'] .tc-modal .task-modal-tab[aria-selected='true'] {
+  color: var(--primary-color, #a49aff);
+  background: color-mix(in srgb, #a49aff 16%, var(--app-card));
+}
+
+/* Preserve the existing motion and keep it accessible. */
+
+.theme-switch {
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+}
+
+.theme-switch__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), color 220ms ease;
+}
+
+.theme-switch:hover .theme-switch__icon {
+  transform: rotate(-18deg) scale(1.12);
+}
+
+.app-shell button:not(:disabled),
+.app-shell .sidebar-link,
+.app-shell .notification-bell,
+.app-shell .user-snippet {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.app-shell .workspace-card:hover,
+.app-shell .dashboard-task-item:hover,
+.app-shell .dashboard-project-item:hover,
+.app-shell .notification-card:hover,
+.app-shell .invitation-card:hover,
+.app-shell .task-card:not(.is-dragging):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--app-shadow);
+}
+
+@keyframes tc-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tc-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tc-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tc-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.app-shell .content-area > * {
+  animation: tc-page-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.app-shell .stats-grid > *,
+.app-shell .workspaces-grid > *,
+.app-shell .dashboard-list > *,
+.app-shell .invitations-list > *,
+.app-shell .project-members__table tbody tr {
+  animation: tc-item-enter 440ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tc-modal-backdrop {
+  animation: tc-backdrop-enter 160ms ease-out both;
+}
+
+.tc-modal {
+  animation: tc-modal-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after,
+  .tc-modal,
+  .tc-modal-backdrop,
+  .tc-modal *,
+  .tc-modal *::before,
+  .tc-modal *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .app-shell .content-area > *,
+  .app-shell .stats-grid > *,
+  .app-shell .workspaces-grid > *,
+  .app-shell .dashboard-list > *,
+  .app-shell .invitations-list > *,
+  .app-shell .project-members__table tbody tr {
+    animation: none !important;
+  }
+}

@@ -47,19 +47,28 @@ public class TaskCommentService {
     @Transactional(readOnly = true)
     public List<CommentResponse> list(Long taskId, Long userId) {
         Task task = findTask(taskId);
-        permissionService.requireMember(workspaceIdOf(task), userId, TASK_NOT_FOUND);
 
-        return commentRepository.findAllByTask_IdOrderByCreatedAtAscIdAsc(taskId)
+        permissionService.requireProjectMember(
+                task.getProject().getId(), userId, TASK_NOT_FOUND);
+
+        return commentRepository
+                .findAllByTask_IdOrderByCreatedAtAscIdAsc(taskId)
                 .stream()
                 .map(CommentResponse::from)
                 .toList();
     }
 
     @Transactional
-    public CommentResponse create(Long taskId, Long userId, CreateCommentRequest request) {
+    public CommentResponse create(
+            Long taskId, Long userId, CreateCommentRequest request) {
         Task task = findTask(taskId);
-        WorkspaceMember member =
-                permissionService.requireMember(workspaceIdOf(task), userId, TASK_NOT_FOUND);
+
+        permissionService.requireProjectMember(
+                task.getProject().getId(), userId, TASK_NOT_FOUND);
+
+        WorkspaceMember member = permissionService.requireMember(
+                workspaceIdOf(task), userId, TASK_NOT_FOUND);
+
         requireProjectActive(task.getProject());
 
         TaskComment comment = commentRepository.save(new TaskComment(
@@ -82,14 +91,16 @@ public class TaskCommentService {
     }
 
     @Transactional
-    public CommentResponse update(Long commentId, Long userId, UpdateCommentRequest request) {
+    public CommentResponse update(
+            Long commentId, Long userId, UpdateCommentRequest request) {
         CommentAccess access = loadCommentForMember(commentId, userId);
         TaskComment comment = access.comment();
 
         requireProjectActive(comment.getTask().getProject());
 
         if (!comment.getAuthor().getId().equals(userId)) {
-            throw new ForbiddenException("Only the comment author can edit this comment");
+            throw new ForbiddenException(
+                    "Only the comment author can edit this comment");
         }
 
         comment.setContent(request.content().trim());
@@ -106,7 +117,8 @@ public class TaskCommentService {
         requireProjectActive(comment.getTask().getProject());
 
         boolean isAuthor = comment.getAuthor().getId().equals(userId);
-        boolean isAdminOrOwner = access.member().getRole() != WorkspaceRole.MEMBER;
+        boolean isAdminOrOwner =
+                access.member().getRole() != WorkspaceRole.MEMBER;
 
         if (!isAuthor && !isAdminOrOwner) {
             throw new ForbiddenException(
@@ -118,16 +130,23 @@ public class TaskCommentService {
 
     private Task findTask(Long taskId) {
         return taskRepository.findDetailedById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException(TASK_NOT_FOUND));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(TASK_NOT_FOUND));
     }
 
-    private CommentAccess loadCommentForMember(Long commentId, Long userId) {
+    private CommentAccess loadCommentForMember(
+            Long commentId, Long userId) {
         TaskComment comment = commentRepository.findDetailedById(commentId)
-                .orElseThrow(() -> new ResourceNotFoundException(COMMENT_NOT_FOUND));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(COMMENT_NOT_FOUND));
 
-        Long workspaceId = workspaceIdOf(comment.getTask());
-        WorkspaceMember member =
-                permissionService.requireMember(workspaceId, userId, COMMENT_NOT_FOUND);
+        Task task = comment.getTask();
+
+        permissionService.requireProjectMember(
+                task.getProject().getId(), userId, COMMENT_NOT_FOUND);
+
+        WorkspaceMember member = permissionService.requireMember(
+                workspaceIdOf(task), userId, COMMENT_NOT_FOUND);
 
         return new CommentAccess(comment, member);
     }
@@ -143,6 +162,7 @@ public class TaskCommentService {
         }
     }
 
-    private record CommentAccess(TaskComment comment, WorkspaceMember member) {
+    private record CommentAccess(
+            TaskComment comment, WorkspaceMember member) {
     }
 }

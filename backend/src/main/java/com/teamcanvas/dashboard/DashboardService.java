@@ -26,66 +26,113 @@ public class DashboardService {
     private final DashboardRepository dashboardRepository;
     private final TaskRepository taskRepository;
 
-    public DashboardService(DashboardRepository dashboardRepository, TaskRepository taskRepository) {
+    public DashboardService(
+            DashboardRepository dashboardRepository,
+            TaskRepository taskRepository) {
         this.dashboardRepository = dashboardRepository;
         this.taskRepository = taskRepository;
     }
 
-    /**
-     * @param today the caller's local date (so "overdue" and "due soon" are right in their time zone);
-     *              falls back to today's date in UTC when the client does not send it.
-     */
     @Transactional(readOnly = true)
     public DashboardResponse get(Long userId, LocalDate today) {
-        LocalDate date = today == null ? LocalDate.now(ZoneOffset.UTC) : today;
+        LocalDate date =
+                today == null ? LocalDate.now(ZoneOffset.UTC) : today;
 
-        List<Long> workspaceIds = dashboardRepository.findWorkspaceIds(userId);
+        List<Long> workspaceIds =
+                dashboardRepository.findWorkspaceIds(userId);
+
         if (workspaceIds.isEmpty()) {
             return DashboardResponse.empty();
         }
 
-        DashboardRepository.TaskCounts taskCounts = dashboardRepository.countMyOpenTasks(
-                userId, workspaceIds, date, date.plusDays(DUE_SOON_DAYS));
-        long activeProjects = dashboardRepository.countActiveProjects(workspaceIds);
+        List<Long> projectIds =
+                dashboardRepository.findProjectIds(userId);
 
-        List<TaskSummaryResponse> myTasks = dashboardRepository
-                .findMyOpenTasks(userId, workspaceIds, MY_TASKS_LIMIT).stream()
-                .map(TaskSummaryResponse::from)
-                .toList();
-        List<TaskSummaryResponse> recentTasks = dashboardRepository
-                .findRecentTasks(workspaceIds, RECENT_TASKS_LIMIT).stream()
-                .map(TaskSummaryResponse::from)
-                .toList();
+        if (projectIds.isEmpty()) {
+            return new DashboardResponse(
+                    new DashboardResponse.Counts(
+                            workspaceIds.size(), 0, 0, 0, 0),
+                    List.of(),
+                    List.of(),
+                    List.of());
+        }
 
-        List<Project> projects = dashboardRepository.findRecentActiveProjects(workspaceIds, RECENT_PROJECTS_LIMIT);
-        Map<Long, TaskRepository.ProjectTaskCounts> progress = progressFor(projects);
+        DashboardRepository.TaskCounts taskCounts =
+                dashboardRepository.countMyOpenTasks(
+                        userId,
+                        projectIds,
+                        date,
+                        date.plusDays(DUE_SOON_DAYS));
+
+        long activeProjects =
+                dashboardRepository.countActiveProjects(projectIds);
+
+        List<TaskSummaryResponse> myTasks =
+                dashboardRepository
+                        .findMyOpenTasks(
+                                userId, projectIds, MY_TASKS_LIMIT)
+                        .stream()
+                        .map(TaskSummaryResponse::from)
+                        .toList();
+
+        List<TaskSummaryResponse> recentTasks =
+                dashboardRepository
+                        .findRecentTasks(projectIds, RECENT_TASKS_LIMIT)
+                        .stream()
+                        .map(TaskSummaryResponse::from)
+                        .toList();
+
+        List<Project> projects =
+                dashboardRepository.findRecentActiveProjects(
+                        projectIds, RECENT_PROJECTS_LIMIT);
+
+        Map<Long, TaskRepository.ProjectTaskCounts> progress =
+                progressFor(projects);
+
         List<ProjectResponse> recentProjects = projects.stream()
                 .map(project -> toResponse(project, progress))
                 .toList();
 
         return new DashboardResponse(
-                new DashboardResponse.Counts(workspaceIds.size(), activeProjects,
-                        taskCounts.open(), taskCounts.dueSoon(), taskCounts.overdue()),
+                new DashboardResponse.Counts(
+                        workspaceIds.size(),
+                        activeProjects,
+                        taskCounts.open(),
+                        taskCounts.dueSoon(),
+                        taskCounts.overdue()),
                 myTasks,
                 recentProjects,
                 recentTasks);
     }
 
-    /** Progress of all listed projects in ONE grouped query. */
-    private Map<Long, TaskRepository.ProjectTaskCounts> progressFor(List<Project> projects) {
+    private Map<Long, TaskRepository.ProjectTaskCounts> progressFor(
+            List<Project> projects) {
         if (projects.isEmpty()) {
             return Map.of();
         }
-        List<Long> projectIds = projects.stream().map(Project::getId).toList();
-        return taskRepository.countByProjectIds(projectIds, TaskStatus.DONE).stream()
-                .collect(Collectors.toMap(TaskRepository.ProjectTaskCounts::getProjectId, Function.identity()));
+
+        List<Long> projectIds =
+                projects.stream().map(Project::getId).toList();
+
+        return taskRepository
+                .countByProjectIds(projectIds, TaskStatus.DONE)
+                .stream()
+                .collect(Collectors.toMap(
+                        TaskRepository.ProjectTaskCounts::getProjectId,
+                        Function.identity()));
     }
 
-    private ProjectResponse toResponse(Project project, Map<Long, TaskRepository.ProjectTaskCounts> progress) {
-        TaskRepository.ProjectTaskCounts counts = progress.get(project.getId());
+    private ProjectResponse toResponse(
+            Project project,
+            Map<Long, TaskRepository.ProjectTaskCounts> progress) {
+        TaskRepository.ProjectTaskCounts counts =
+                progress.get(project.getId());
+
         if (counts == null) {
             return ProjectResponse.from(project, 0, 0);
         }
-        return ProjectResponse.from(project, counts.getTotal(), counts.getCompleted());
+
+        return ProjectResponse.from(
+                project, counts.getTotal(), counts.getCompleted());
     }
 }

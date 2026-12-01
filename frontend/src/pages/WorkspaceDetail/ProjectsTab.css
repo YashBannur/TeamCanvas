@@ -29,7 +29,7 @@
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .projects-tab__filter-btn:hover {
@@ -142,4 +142,55 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Workspace Projects dark theme */
+:root[data-theme='dark'] .projects-tab__filter-group {
+  background-color: #191c27;
+  border: 1px solid #2d3242;
+}
+
+:root[data-theme='dark'] .projects-tab__filter-btn {
+  color: #a5adbf;
+}
+
+:root[data-theme='dark'] .projects-tab__filter-btn:hover {
+  color: #f1f2f8;
+  background-color: #292e40;
+}
+
+:root[data-theme='dark'] .projects-tab__filter-btn.active {
+  color: #f1f2f8;
+  background-color: #30364a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme='dark'] .projects-tab .tc-empty-state {
+  color: #f1f2f8;
+  background: #191c27;
+  border-color: #2d3242;
+}
+
+:root[data-theme='dark'] .projects-tab .tc-empty-state__icon {
+  color: #c1c8d8;
+  background-color: #292e40;
+}
+
+:root[data-theme='dark'] .projects-tab .tc-empty-state__title {
+  color: #f1f2f8;
+}
+
+:root[data-theme='dark'] .projects-tab .tc-empty-state__description {
+  color: #a5adbf;
+}
+
+:root[data-theme='dark'] .project-card:hover {
+  border-color: #555d72;
+  box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 760px) {
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
 }

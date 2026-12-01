@@ -40,13 +40,15 @@ public class ActivityQueryService {
     public PageResponse<ActivityLogResponse> projectActivity(
             Long projectId, Long userId, int page, int size) {
         Project project = projectRepository.findDetailedById(projectId)
-                .orElseThrow(() -> new ResourceNotFoundException(PROJECT_NOT_FOUND));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(PROJECT_NOT_FOUND));
 
-        permissionService.requireMember(
-                project.getWorkspace().getId(), userId, PROJECT_NOT_FOUND);
+        permissionService.requireProjectMember(
+                project.getId(), userId, PROJECT_NOT_FOUND);
 
         Page<ActivityLog> result = activityRepository.findByProjectId(
                 projectId, pageRequest(page, size));
+
         return PageResponse.from(result.map(ActivityLogResponse::from));
     }
 
@@ -54,10 +56,11 @@ public class ActivityQueryService {
     public PageResponse<ActivityLogResponse> taskActivity(
             Long taskId, Long userId, int page, int size) {
         Task task = taskRepository.findDetailedById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException(TASK_NOT_FOUND));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(TASK_NOT_FOUND));
 
-        permissionService.requireMember(
-                task.getProject().getWorkspace().getId(), userId, TASK_NOT_FOUND);
+        permissionService.requireProjectMember(
+                task.getProject().getId(), userId, TASK_NOT_FOUND);
 
         Page<ActivityLog> result =
                 activityRepository.findByProjectIdAndTargetTypeAndTargetId(
@@ -74,8 +77,10 @@ public class ActivityQueryService {
             Long workspaceId, Long userId, int page, int size) {
         permissionService.requireMember(workspaceId, userId);
 
-        Page<ActivityLog> result = activityRepository.findByWorkspaceId(
-                workspaceId, pageRequest(page, size));
+        Page<ActivityLog> result =
+                activityRepository.findVisibleWorkspaceActivity(
+                        workspaceId, userId, pageRequest(page, size));
+
         return PageResponse.from(result.map(ActivityLogResponse::from));
     }
 

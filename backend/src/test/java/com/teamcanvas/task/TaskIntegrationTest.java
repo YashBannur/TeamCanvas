@@ -22,10 +22,14 @@ class TaskIntegrationTest extends ApiTestSupport {
         TestUser owner = newUser();
         TestUser admin = newUser();
         TestUser member = newUser();
+
         long workspaceId = createWorkspace(owner);
         addMember(owner, workspaceId, admin, "ADMIN");
         addMember(owner, workspaceId, member, "MEMBER");
+
         long projectId = createProject(owner, workspaceId);
+        addProjectMembers(owner, projectId, admin, member);
+
         return new Team(owner, admin, member, workspaceId, projectId);
     }
 
@@ -44,7 +48,8 @@ class TaskIntegrationTest extends ApiTestSupport {
     // ---------------------------------------------------------------- create and view
 
     @Test
-    void create_setsDefaults_andAppendsToTheBottomOfItsColumn() throws Exception {
+    void create_setsDefaults_andAppendsToTheBottomOfItsColumn()
+            throws Exception {
         Team team = newTeam();
 
         post(team.owner(), tasksUrl(team), Map.of("title", "First"))
@@ -60,30 +65,44 @@ class TaskIntegrationTest extends ApiTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.position").value(1));
 
-        post(team.owner(), tasksUrl(team), Map.of("title", "Doing", "status", "IN_PROGRESS"))
+        post(
+                        team.owner(),
+                        tasksUrl(team),
+                        Map.of("title", "Doing", "status", "IN_PROGRESS"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.position").value(0));
     }
 
     @Test
-    void create_rejectsInvalidInput_andNonMemberAssignees() throws Exception {
+    void create_rejectsInvalidInput_andNonMemberAssignees()
+            throws Exception {
         Team team = newTeam();
         TestUser outsider = newUser();
 
         post(team.owner(), tasksUrl(team), Map.of("title", "  "))
                 .andExpect(status().isBadRequest());
 
-        post(team.owner(), tasksUrl(team), Map.of("title", "X", "priority", "EXTREME"))
+        post(
+                        team.owner(),
+                        tasksUrl(team),
+                        Map.of("title", "X", "priority", "EXTREME"))
                 .andExpect(status().isBadRequest());
 
         post(
                         team.owner(),
                         tasksUrl(team),
-                        Map.of("title", "X", "startDate", "2026-12-01", "dueDate", "2026-11-01"))
+                        Map.of(
+                                "title", "X",
+                                "startDate", "2026-12-01",
+                                "dueDate", "2026-11-01"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Due date cannot be before start date"));
+                .andExpect(jsonPath("$.message")
+                        .value("Due date cannot be before start date"));
 
-        post(team.owner(), tasksUrl(team), Map.of("title", "X", "assigneeId", outsider.id()))
+        post(
+                        team.owner(),
+                        tasksUrl(team),
+                        Map.of("title", "X", "assigneeId", outsider.id()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("Assignee must be a member of this workspace"));
@@ -104,10 +123,14 @@ class TaskIntegrationTest extends ApiTestSupport {
     }
 
     @Test
-    void view_isOpenToMembers_andOutsidersGetTheSame404AsForAMissingTask() throws Exception {
+    void view_isOpenToMembers_andOutsidersGetTheSame404AsForAMissingTask()
+            throws Exception {
         Team team = newTeam();
         TestUser outsider = newUser();
-        long taskId = createTask(team.owner(), team.projectId(), Map.of("title", "Visible"));
+        long taskId = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "Visible"));
 
         get(team.member(), task(taskId))
                 .andExpect(status().isOk())
@@ -125,17 +148,22 @@ class TaskIntegrationTest extends ApiTestSupport {
     // ---------------------------------------------------------------- task detail permissions
 
     @Test
-    void memberCannotEditOrReassignTaskCreatedBySomeoneElse() throws Exception {
+    void memberCannotEditOrReassignTaskCreatedBySomeoneElse()
+            throws Exception {
         Team team = newTeam();
         long taskId = createTask(
                 team.owner(),
                 team.projectId(),
-                Map.of("title", "Assigned to member", "assigneeId", team.member().id()));
+                Map.of(
+                        "title", "Assigned to member",
+                        "assigneeId", team.member().id()));
 
-        patch(team.member(), task(taskId), Map.of("title", "Changed by assignee"))
+        patch(team.member(), task(taskId),
+                        Map.of("title", "Changed by assignee"))
                 .andExpect(status().isForbidden());
 
-        patch(team.member(), task(taskId), Map.of("assigneeId", team.admin().id()))
+        patch(team.member(), task(taskId),
+                        Map.of("assigneeId", team.admin().id()))
                 .andExpect(status().isForbidden());
 
         patch(team.member(), task(taskId), Map.of("unassign", true))
@@ -143,21 +171,28 @@ class TaskIntegrationTest extends ApiTestSupport {
     }
 
     @Test
-    void memberCanEditOwnCreatedTask_butCannotEditOtherUsersTasks() throws Exception {
+    void memberCanEditOwnCreatedTask_butCannotEditOtherUsersTasks()
+            throws Exception {
         Team team = newTeam();
 
-        long unassignedTask =
-                createTask(team.owner(), team.projectId(), Map.of("title", "Owner's unassigned task"));
+        long unassignedTask = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "Owner's unassigned task"));
 
         long assignedToMember = createTask(
                 team.owner(),
                 team.projectId(),
-                Map.of("title", "Owner's task assigned to member", "assigneeId", team.member().id()));
+                Map.of(
+                        "title", "Owner's task assigned to member",
+                        "assigneeId", team.member().id()));
 
         long createdByMember = createTask(
                 team.member(),
                 team.projectId(),
-                Map.of("title", "Member's own task", "assigneeId", team.admin().id()));
+                Map.of(
+                        "title", "Member's own task",
+                        "assigneeId", team.admin().id()));
 
         patch(team.member(), task(unassignedTask), Map.of("priority", "HIGH"))
                 .andExpect(status().isForbidden());
@@ -169,7 +204,10 @@ class TaskIntegrationTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.priority").value("HIGH"));
 
-        patch(team.member(), task(createdByMember), Map.of("assigneeId", team.owner().id()))
+        patch(
+                        team.member(),
+                        task(createdByMember),
+                        Map.of("assigneeId", team.owner().id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigneeId").value(team.owner().id()));
     }
@@ -180,37 +218,57 @@ class TaskIntegrationTest extends ApiTestSupport {
         long taskId = createTask(
                 team.owner(),
                 team.projectId(),
-                Map.of("title", "Member's work", "assigneeId", team.member().id()));
+                Map.of(
+                        "title", "Member's work",
+                        "assigneeId", team.member().id()));
 
         patch(team.admin(), task(taskId), Map.of("priority", "URGENT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.priority").value("URGENT"));
 
-        patch(team.admin(), task(taskId), Map.of("assigneeId", team.admin().id()))
+        patch(
+                        team.admin(),
+                        task(taskId),
+                        Map.of("assigneeId", team.admin().id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigneeId").value(team.admin().id()));
 
-        patch(team.admin(), task(taskId) + "/move", Map.of("status", "IN_REVIEW"))
+        patch(
+                        team.admin(),
+                        task(taskId) + "/move",
+                        Map.of("status", "IN_REVIEW"))
                 .andExpect(status().isOk());
 
-        delete(team.admin(), task(taskId)).andExpect(status().isNoContent());
-        get(team.admin(), task(taskId)).andExpect(status().isNotFound());
+        delete(team.admin(), task(taskId))
+                .andExpect(status().isNoContent());
+        get(team.admin(), task(taskId))
+                .andExpect(status().isNotFound());
     }
 
     @Test
     void delete_memberCanDeleteOnlyOwnCreatedTasks() throws Exception {
         Team team = newTeam();
-        long own = createTask(team.member(), team.projectId(), Map.of("title", "Mine"));
-        long others = createTask(team.owner(), team.projectId(), Map.of("title", "The owner's"));
+        long own = createTask(
+                team.member(),
+                team.projectId(),
+                Map.of("title", "Mine"));
+        long others = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "The owner's"));
 
         delete(team.member(), task(others))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("You can only delete tasks you created"));
+                .andExpect(jsonPath("$.message")
+                        .value("You can only delete tasks you created"));
 
-        delete(team.member(), task(own)).andExpect(status().isNoContent());
-        get(team.member(), task(own)).andExpect(status().isNotFound());
+        delete(team.member(), task(own))
+                .andExpect(status().isNoContent());
+        get(team.member(), task(own))
+                .andExpect(status().isNotFound());
 
-        delete(team.admin(), task(others)).andExpect(status().isNoContent());
+        delete(team.admin(), task(others))
+                .andExpect(status().isNoContent());
     }
 
     // ---------------------------------------------------------------- assignment and updates
@@ -219,13 +277,22 @@ class TaskIntegrationTest extends ApiTestSupport {
     void creatorCanAssignAndUnassignTask() throws Exception {
         Team team = newTeam();
         TestUser outsider = newUser();
-        long taskId = createTask(team.owner(), team.projectId(), Map.of("title", "Assign me"));
+        long taskId = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "Assign me"));
 
-        patch(team.owner(), task(taskId), Map.of("assigneeId", team.member().id()))
+        patch(
+                        team.owner(),
+                        task(taskId),
+                        Map.of("assigneeId", team.member().id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigneeId").value(team.member().id()));
 
-        patch(team.owner(), task(taskId), Map.of("assigneeId", outsider.id()))
+        patch(
+                        team.owner(),
+                        task(taskId),
+                        Map.of("assigneeId", outsider.id()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("Assignee must be a member of this workspace"));
@@ -233,12 +300,17 @@ class TaskIntegrationTest extends ApiTestSupport {
         patch(
                         team.owner(),
                         task(taskId),
-                        Map.of("assigneeId", team.member().id(), "unassign", true))
+                        Map.of(
+                                "assigneeId", team.member().id(),
+                                "unassign", true))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("Send either assigneeId or unassign, not both"));
 
-        patch(team.owner(), task(taskId), Map.of("unassign", true))
+        patch(
+                        team.owner(),
+                        task(taskId),
+                        Map.of("unassign", true))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigneeId").doesNotExist());
     }
@@ -275,16 +347,28 @@ class TaskIntegrationTest extends ApiTestSupport {
     @Test
     void optimisticLocking_staleVersionReturns409() throws Exception {
         Team team = newTeam();
-        long taskId = createTask(team.owner(), team.projectId(), Map.of("title", "Contested"));
+        long taskId = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "Contested"));
 
-        patch(team.owner(), task(taskId), Map.of("priority", "URGENT", "version", 0))
+        patch(
+                        team.owner(),
+                        task(taskId),
+                        Map.of("priority", "URGENT", "version", 0))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(1));
 
-        patch(team.owner(), task(taskId), Map.of("priority", "LOW", "version", 0))
+        patch(
+                        team.owner(),
+                        task(taskId),
+                        Map.of("priority", "LOW", "version", 0))
                 .andExpect(status().isConflict());
 
-        patch(team.owner(), task(taskId), Map.of("priority", "LOW", "version", 1))
+        patch(
+                        team.owner(),
+                        task(taskId),
+                        Map.of("priority", "LOW", "version", 1))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(2));
     }
@@ -292,41 +376,65 @@ class TaskIntegrationTest extends ApiTestSupport {
     // ---------------------------------------------------------------- moves
 
     @Test
-    void memberCanMoveAssignedTaskButCannotMoveItDirectlyToDone() throws Exception {
+    void memberCanMoveAssignedTaskButCannotMoveItDirectlyToDone()
+            throws Exception {
         Team team = newTeam();
         long taskId = createTask(
                 team.owner(),
                 team.projectId(),
-                Map.of("title", "Member's task", "assigneeId", team.member().id()));
+                Map.of(
+                        "title", "Member's task",
+                        "assigneeId", team.member().id()));
 
-        patch(team.member(), task(taskId) + "/move", Map.of("status", "IN_PROGRESS"))
+        patch(
+                        team.member(),
+                        task(taskId) + "/move",
+                        Map.of("status", "IN_PROGRESS"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
 
-        patch(team.member(), task(taskId) + "/move", Map.of("status", "DONE"))
+        patch(
+                        team.member(),
+                        task(taskId) + "/move",
+                        Map.of("status", "DONE"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("A task must move to In Review before it can be marked Done"));
     }
 
     @Test
-    void memberCannotApproveTaskFromInReview_butAdminCan() throws Exception {
+    void memberCannotApproveTaskFromInReview_butAdminCan()
+            throws Exception {
         Team team = newTeam();
         long taskId = createTask(
                 team.owner(),
                 team.projectId(),
-                Map.of("title", "Needs approval", "assigneeId", team.member().id()));
+                Map.of(
+                        "title", "Needs approval",
+                        "assigneeId", team.member().id()));
 
-        patch(team.member(), task(taskId) + "/move", Map.of("status", "IN_PROGRESS"))
+        patch(
+                        team.member(),
+                        task(taskId) + "/move",
+                        Map.of("status", "IN_PROGRESS"))
                 .andExpect(status().isOk());
 
-        patch(team.member(), task(taskId) + "/move", Map.of("status", "IN_REVIEW"))
+        patch(
+                        team.member(),
+                        task(taskId) + "/move",
+                        Map.of("status", "IN_REVIEW"))
                 .andExpect(status().isOk());
 
-        patch(team.member(), task(taskId) + "/move", Map.of("status", "DONE"))
+        patch(
+                        team.member(),
+                        task(taskId) + "/move",
+                        Map.of("status", "DONE"))
                 .andExpect(status().isForbidden());
 
-        patch(team.admin(), task(taskId) + "/move", Map.of("status", "DONE"))
+        patch(
+                        team.admin(),
+                        task(taskId) + "/move",
+                        Map.of("status", "DONE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DONE"));
     }
@@ -338,7 +446,10 @@ class TaskIntegrationTest extends ApiTestSupport {
         long b = createTask(team.owner(), team.projectId(), Map.of("title", "B"));
         long c = createTask(team.owner(), team.projectId(), Map.of("title", "C"));
 
-        patch(team.owner(), task(c) + "/move", Map.of("status", "TODO"))
+        patch(
+                        team.owner(),
+                        task(c) + "/move",
+                        Map.of("status", "TODO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.position").value(0));
 
@@ -347,7 +458,10 @@ class TaskIntegrationTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.columns.TODO[1].id").value(a))
                 .andExpect(jsonPath("$.columns.TODO[2].id").value(b));
 
-        patch(team.owner(), task(a) + "/move", Map.of("status", "TODO", "afterTaskId", b))
+        patch(
+                        team.owner(),
+                        task(a) + "/move",
+                        Map.of("status", "TODO", "afterTaskId", b))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.position").value(2));
 
@@ -358,7 +472,8 @@ class TaskIntegrationTest extends ApiTestSupport {
     }
 
     @Test
-    void move_intoAnotherColumn_afterATask_andRejectsAForeignAfterTask() throws Exception {
+    void move_intoAnotherColumn_afterATask_andRejectsAForeignAfterTask()
+            throws Exception {
         Team team = newTeam();
         long a = createTask(team.owner(), team.projectId(), Map.of("title", "A"));
         long x = createTask(
@@ -370,7 +485,10 @@ class TaskIntegrationTest extends ApiTestSupport {
                 team.projectId(),
                 Map.of("title", "Y", "status", "IN_PROGRESS"));
 
-        patch(team.owner(), task(a) + "/move", Map.of("status", "IN_PROGRESS", "afterTaskId", x))
+        patch(
+                        team.owner(),
+                        task(a) + "/move",
+                        Map.of("status", "IN_PROGRESS", "afterTaskId", x))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
                 .andExpect(jsonPath("$.position").value(1));
@@ -381,8 +499,10 @@ class TaskIntegrationTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.columns.IN_PROGRESS[2].id").value(y))
                 .andExpect(jsonPath("$.columns.TODO.length()").value(0));
 
-        long reviewTask =
-                createTask(team.owner(), team.projectId(), Map.of("title", "Review", "status", "IN_REVIEW"));
+        long reviewTask = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "Review", "status", "IN_REVIEW"));
 
         patch(
                         team.owner(),
@@ -404,7 +524,10 @@ class TaskIntegrationTest extends ApiTestSupport {
     @Test
     void archivedProject_makesTasksReadOnly() throws Exception {
         Team team = newTeam();
-        long taskId = createTask(team.owner(), team.projectId(), Map.of("title", "Frozen"));
+        long taskId = createTask(
+                team.owner(),
+                team.projectId(),
+                Map.of("title", "Frozen"));
         String projectUrl = "/api/projects/" + team.projectId();
 
         patch(team.owner(), projectUrl, Map.of("status", "ARCHIVED"))
@@ -421,8 +544,10 @@ class TaskIntegrationTest extends ApiTestSupport {
         patch(team.owner(), task(taskId) + "/move", Map.of("status", "DONE"))
                 .andExpect(status().isConflict());
 
-        delete(team.owner(), task(taskId)).andExpect(status().isConflict());
-        get(team.owner(), task(taskId)).andExpect(status().isOk());
+        delete(team.owner(), task(taskId))
+                .andExpect(status().isConflict());
+        get(team.owner(), task(taskId))
+                .andExpect(status().isOk());
 
         patch(team.owner(), projectUrl, Map.of("status", "ACTIVE"))
                 .andExpect(status().isOk());

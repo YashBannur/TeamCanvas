@@ -48,18 +48,26 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponse create(Long projectId, Long userId, CreateTaskRequest request) {
+    public TaskResponse create(
+            Long projectId, Long userId, CreateTaskRequest request) {
         Project project = projectRepository.findDetailedById(projectId)
-                .orElseThrow(() -> new ResourceNotFoundException(PROJECT_NOT_FOUND));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(PROJECT_NOT_FOUND));
+
+        permissionService.requireProjectMember(
+                projectId, userId, PROJECT_NOT_FOUND);
+
         Long workspaceId = project.getWorkspace().getId();
         WorkspaceMember member =
-                permissionService.requireMember(workspaceId, userId, PROJECT_NOT_FOUND);
+                permissionService.requireMember(
+                        workspaceId, userId, PROJECT_NOT_FOUND);
 
         requireProjectActive(project);
         validateDates(request.startDate(), request.dueDate());
 
         User assignee = resolveAssignee(workspaceId, request.assigneeId());
-        TaskStatus status = request.status() == null ? TaskStatus.TODO : request.status();
+        TaskStatus status =
+                request.status() == null ? TaskStatus.TODO : request.status();
 
         if (status == TaskStatus.DONE) {
             throw new BadRequestException(
@@ -67,7 +75,9 @@ public class TaskService {
         }
 
         TaskPriority priority =
-                request.priority() == null ? TaskPriority.MEDIUM : request.priority();
+                request.priority() == null
+                        ? TaskPriority.MEDIUM
+                        : request.priority();
         int sortOrder = taskRepository.findMaxSortOrder(projectId, status) + 1;
 
         Task task = taskRepository.save(new Task(
@@ -120,16 +130,17 @@ public class TaskService {
         if (request.title() != null) {
             String oldTitle = task.getTitle();
             String newTitle = request.title().trim();
+
             if (!Objects.equals(oldTitle, newTitle)) {
                 task.setTitle(newTitle);
-                generalChanges.add(
-                        "title: " + oldTitle + " -> " + newTitle);
+                generalChanges.add("title: " + oldTitle + " -> " + newTitle);
             }
         }
 
         if (request.description() != null) {
             String oldDescription = task.getDescription();
             String newDescription = blankToNull(request.description());
+
             if (!Objects.equals(oldDescription, newDescription)) {
                 task.setDescription(newDescription);
                 generalChanges.add("description changed");
@@ -169,7 +180,9 @@ public class TaskService {
             User newAssignee =
                     resolveAssignee(workspaceIdOf(task), request.assigneeId());
             Long oldAssigneeId =
-                    task.getAssignee() == null ? null : task.getAssignee().getId();
+                    task.getAssignee() == null
+                            ? null
+                            : task.getAssignee().getId();
 
             if (!Objects.equals(oldAssigneeId, newAssignee.getId())) {
                 String oldAssignee =
@@ -185,7 +198,8 @@ public class TaskService {
                         ActivityLogWriter.TASK_ASSIGNED,
                         "TASK",
                         task.getId(),
-                        "assignee: " + oldAssignee + " -> " + newAssignee.getName());
+                        "assignee: " + oldAssignee + " -> "
+                                + newAssignee.getName());
             }
         }
 
@@ -250,21 +264,25 @@ public class TaskService {
         int insertAt = 0;
         if (request.afterTaskId() != null) {
             int afterIndex = -1;
+
             for (int i = 0; i < column.size(); i++) {
                 if (column.get(i).getId().equals(request.afterTaskId())) {
                     afterIndex = i;
                     break;
                 }
             }
+
             if (afterIndex < 0) {
                 throw new BadRequestException(
                         "afterTaskId must be a different task in the target column");
             }
+
             insertAt = afterIndex + 1;
         }
 
         task.setStatus(request.status());
         column.add(insertAt, task);
+
         for (int i = 0; i < column.size(); i++) {
             column.get(i).setSortOrder(i);
         }
@@ -317,8 +335,13 @@ public class TaskService {
     private TaskAccess loadForMember(Long taskId, Long userId) {
         Task task = taskRepository.findDetailedById(taskId)
                 .orElseThrow(() -> new ResourceNotFoundException(TASK_NOT_FOUND));
+
+        permissionService.requireProjectMember(
+                task.getProject().getId(), userId, TASK_NOT_FOUND);
+
         WorkspaceMember member = permissionService.requireMember(
                 workspaceIdOf(task), userId, TASK_NOT_FOUND);
+
         return new TaskAccess(task, member);
     }
 
@@ -330,6 +353,7 @@ public class TaskService {
         if (assigneeId == null) {
             return null;
         }
+
         return memberRepository.findByWorkspaceIdAndUserId(workspaceId, assigneeId)
                 .map(WorkspaceMember::getUser)
                 .orElseThrow(() -> new BadRequestException(
@@ -362,6 +386,7 @@ public class TaskService {
         if (value == null) {
             return null;
         }
+
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }

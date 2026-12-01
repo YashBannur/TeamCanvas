@@ -166,7 +166,7 @@
   text-overflow: ellipsis;
 }
 
-/* Main Area & Topbar */
+/* Main area and topbar */
 .main-wrapper {
   flex: 1;
   display: flex;
@@ -213,7 +213,7 @@
   flex: 1;
 }
 
-/* Mobile Drawer & Overlay (< 768px) */
+/* Mobile drawer and overlay */
 .mobile-drawer-backdrop {
   display: none;
 }
@@ -285,4 +285,49 @@
   font-size: 0.65rem;
   font-weight: 700;
   line-height: 1;
+}
+
+/* Dark-theme surfaces and hover states */
+:root[data-theme='dark'] .app-shell .app-sidebar,
+:root[data-theme='dark'] .app-shell .sidebar-brand,
+:root[data-theme='dark'] .app-shell .sidebar-footer,
+:root[data-theme='dark'] .app-shell .app-topbar {
+  color: #f1f2f8;
+  background-color: #191c27;
+  border-color: #2d3242;
+}
+
+:root[data-theme='dark'] .app-shell .sidebar-title,
+:root[data-theme='dark'] .app-shell .user-name,
+:root[data-theme='dark'] .app-shell .topbar-breadcrumbs strong {
+  color: #f1f2f8;
+}
+
+:root[data-theme='dark'] .app-shell .sidebar-section-title,
+:root[data-theme='dark'] .app-shell .sidebar-link,
+:root[data-theme='dark'] .app-shell .user-email,
+:root[data-theme='dark'] .app-shell .topbar-breadcrumbs,
+:root[data-theme='dark'] .app-shell .notification-bell {
+  color: #a5adbf;
+}
+
+:root[data-theme='dark'] .app-shell .sidebar-link:hover,
+:root[data-theme='dark'] .app-shell .user-snippet:hover,
+:root[data-theme='dark'] .app-shell .notification-bell:hover {
+  color: #f1f2f8 !important;
+  background-color: #292e40 !important;
+}
+
+:root[data-theme='dark'] .app-shell .sidebar-link.active,
+:root[data-theme='dark'] .app-shell .sidebar-link.active:hover {
+  color: #d0c9ff !important;
+  background-color: #302b4b !important;
+}
+
+:root[data-theme='dark'] .app-shell .notification-bell__badge {
+  border-color: #191c27;
+}
+
+:root[data-theme='dark'] .app-shell .mobile-drawer-backdrop {
+  background-color: rgb(5 7 14 / 72%);
 }

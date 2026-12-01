@@ -6,7 +6,8 @@ import {
   Calendar,
   AlertTriangle,
   BarChart3,
-  Activity
+  Activity,
+  Users
 } from 'lucide-react';
 import { projectService } from '../../services/projectService';
 import { workspaceService } from '../../services/workspaceService';
@@ -30,6 +31,7 @@ import { TaskListView } from './TaskListView';
 import ProjectAnalytics from './ProjectAnalytics';
 import TaskModal from './TaskModal';
 import ProjectActivity from './ProjectActivity';
+import ProjectMembers from './ProjectMembers';
 import './ProjectDetail.css';
 
 export default function ProjectDetail() {
@@ -38,7 +40,6 @@ export default function ProjectDetail() {
 
   const [viewMode, setViewMode] = useState('board');
 
-  // Filter state
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
   const [assigneeFilter, setAssigneeFilter] = useState('');
@@ -46,12 +47,10 @@ export default function ProjectDetail() {
   const [dueFrom, setDueFrom] = useState('');
   const [dueTo, setDueTo] = useState('');
 
-  // List view sorting and paging
   const [page, setPage] = useState(0);
   const [sortBy, setSortBy] = useState('createdAt');
   const [direction, setDirection] = useState('desc');
 
-  // Selected task and activity navigation target
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [activityTarget, setActivityTarget] = useState(null);
 
@@ -81,7 +80,10 @@ export default function ProjectDetail() {
     };
   }, [project?.workspaceId]);
 
-  const { data: wsData } = useFetch(fetchWorkspaceAndMembers, [project?.workspaceId]);
+  const { data: wsData } = useFetch(
+    fetchWorkspaceAndMembers,
+    [project?.workspaceId]
+  );
 
   const workspace = wsData?.workspace;
   const members = wsData?.members || [];
@@ -90,7 +92,10 @@ export default function ProjectDetail() {
   const buildFilterParams = useCallback(() => {
     const params = {};
 
-    if (debouncedSearch.trim()) params.q = debouncedSearch.trim();
+    if (debouncedSearch.trim()) {
+      params.q = debouncedSearch.trim();
+    }
+
     if (priorityFilter) params.priority = priorityFilter;
     if (dueFrom) params.dueFrom = dueFrom;
     if (dueTo) params.dueTo = dueTo;
@@ -102,10 +107,19 @@ export default function ProjectDetail() {
     }
 
     return params;
-  }, [debouncedSearch, priorityFilter, dueFrom, dueTo, assigneeFilter]);
+  }, [
+    debouncedSearch,
+    priorityFilter,
+    dueFrom,
+    dueTo,
+    assigneeFilter
+  ]);
 
   const fetchBoard = useCallback(() => {
-    if (!projectId || viewMode !== 'board') return Promise.resolve(null);
+    if (!projectId || viewMode !== 'board') {
+      return Promise.resolve(null);
+    }
+
     return taskService.getBoard(projectId, buildFilterParams());
   }, [projectId, viewMode, buildFilterParams]);
 
@@ -117,18 +131,25 @@ export default function ProjectDetail() {
   } = useFetch(fetchBoard, [fetchBoard]);
 
   const fetchList = useCallback(() => {
-    if (!projectId || viewMode !== 'list') return Promise.resolve(null);
+    if (!projectId || viewMode !== 'list') {
+      return Promise.resolve(null);
+    }
 
-    const params = {
+    return taskService.getByProjectPaged(projectId, {
       ...buildFilterParams(),
       page,
       size: 20,
       sortBy,
       direction
-    };
-
-    return taskService.getByProjectPaged(projectId, params);
-  }, [projectId, viewMode, buildFilterParams, page, sortBy, direction]);
+    });
+  }, [
+    projectId,
+    viewMode,
+    buildFilterParams,
+    page,
+    sortBy,
+    direction
+  ]);
 
   const {
     data: listData,
@@ -283,59 +304,61 @@ export default function ProjectDetail() {
       </header>
 
       <div className="project-toolbar">
-        {viewMode !== 'analytics' && viewMode !== 'activity' && (
-          <div className="project-filters">
-            <input
-              type="text"
-              className="filter-input"
-              placeholder="Search tasks..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
+        {viewMode !== 'analytics'
+          && viewMode !== 'activity'
+          && viewMode !== 'members' && (
+            <div className="project-filters">
+              <input
+                type="text"
+                className="filter-input"
+                placeholder="Search tasks..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+              />
 
-            <select
-              className="filter-select"
-              value={assigneeFilter}
-              onChange={(event) => setAssigneeFilter(event.target.value)}
-            >
-              <option value="">All Assignees</option>
-              <option value="unassigned">Unassigned</option>
-              {members.map((member) => (
-                <option key={member.userId} value={String(member.userId)}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
+              <select
+                className="filter-select"
+                value={assigneeFilter}
+                onChange={(event) => setAssigneeFilter(event.target.value)}
+              >
+                <option value="">All Assignees</option>
+                <option value="unassigned">Unassigned</option>
+                {members.map((member) => (
+                  <option key={member.userId} value={String(member.userId)}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              className="filter-select"
-              value={priorityFilter}
-              onChange={(event) => setPriorityFilter(event.target.value)}
-            >
-              <option value="">All Priorities</option>
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-            </select>
+              <select
+                className="filter-select"
+                value={priorityFilter}
+                onChange={(event) => setPriorityFilter(event.target.value)}
+              >
+                <option value="">All Priorities</option>
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+              </select>
 
-            <input
-              type="date"
-              className="filter-input"
-              title="Due from"
-              value={dueFrom}
-              onChange={(event) => setDueFrom(event.target.value)}
-            />
+              <input
+                type="date"
+                className="filter-input"
+                title="Due from"
+                value={dueFrom}
+                onChange={(event) => setDueFrom(event.target.value)}
+              />
 
-            <input
-              type="date"
-              className="filter-input"
-              title="Due to"
-              value={dueTo}
-              onChange={(event) => setDueTo(event.target.value)}
-            />
-          </div>
-        )}
+              <input
+                type="date"
+                className="filter-input"
+                title="Due to"
+                value={dueTo}
+                onChange={(event) => setDueTo(event.target.value)}
+              />
+            </div>
+          )}
 
         <div className="view-toggle-group" aria-label="Project view">
           <button
@@ -373,6 +396,15 @@ export default function ProjectDetail() {
             <Activity size={15} />
             Activity
           </button>
+
+          <button
+            type="button"
+            className={`view-toggle-btn ${viewMode === 'members' ? 'active' : ''}`}
+            onClick={() => setViewMode('members')}
+          >
+            <Users size={15} />
+            Members
+          </button>
         </div>
       </div>
 
@@ -383,6 +415,12 @@ export default function ProjectDetail() {
           projectId={Number(projectId)}
           members={members}
           onOpenActivity={handleOpenActivity}
+        />
+      ) : viewMode === 'members' ? (
+        <ProjectMembers
+          projectId={Number(projectId)}
+          workspaceMembers={members}
+          workspaceRole={workspace?.myRole}
         />
       ) : viewMode === 'board' ? (
         boardLoading && !boardData ? (

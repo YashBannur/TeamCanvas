@@ -3,6 +3,8 @@ package com.teamcanvas.security;
 import com.teamcanvas.common.exception.BadRequestException;
 import com.teamcanvas.common.exception.ForbiddenException;
 import com.teamcanvas.common.exception.ResourceNotFoundException;
+import com.teamcanvas.project.ProjectMember;
+import com.teamcanvas.project.ProjectMemberRepository;
 import com.teamcanvas.task.Task;
 import com.teamcanvas.task.TaskStatus;
 import com.teamcanvas.workspace.WorkspaceMember;
@@ -18,9 +20,13 @@ public class PermissionService {
     private static final String WORKSPACE_NOT_FOUND = "Workspace not found";
 
     private final WorkspaceMemberRepository memberRepository;
+    private final ProjectMemberRepository projectMemberRepository;
 
-    public PermissionService(WorkspaceMemberRepository memberRepository) {
+    public PermissionService(
+            WorkspaceMemberRepository memberRepository,
+            ProjectMemberRepository projectMemberRepository) {
         this.memberRepository = memberRepository;
+        this.projectMemberRepository = projectMemberRepository;
     }
 
     public WorkspaceMember requireMember(Long workspaceId, Long userId) {
@@ -33,6 +39,23 @@ public class PermissionService {
                 .orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
     }
 
+    /**
+     * A user must belong to both the project and its workspace.
+     * The same not-found response is used for missing projects and inaccessible projects.
+     */
+    public WorkspaceMember requireProjectMember(
+            Long projectId, Long userId, String notFoundMessage) {
+        ProjectMember projectMember =
+                projectMemberRepository.findByProjectIdAndUserId(projectId, userId)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(notFoundMessage));
+
+        return requireMember(
+                projectMember.getProject().getWorkspace().getId(),
+                userId,
+                notFoundMessage);
+    }
+
     public WorkspaceMember requireAdminOrOwner(Long workspaceId, Long userId) {
         return requireAdminOrOwner(workspaceId, userId, WORKSPACE_NOT_FOUND);
     }
@@ -40,23 +63,27 @@ public class PermissionService {
     public WorkspaceMember requireAdminOrOwner(
             Long workspaceId, Long userId, String notFoundMessage) {
         WorkspaceMember member = requireMember(workspaceId, userId, notFoundMessage);
+
         if (member.getRole() == WorkspaceRole.MEMBER) {
             throw new ForbiddenException(
                     "Only workspace owners and admins can do this");
         }
+
         return member;
     }
 
     public WorkspaceMember requireOwner(Long workspaceId, Long userId) {
         WorkspaceMember member = requireMember(workspaceId, userId);
+
         if (member.getRole() != WorkspaceRole.OWNER) {
             throw new ForbiddenException(
                     "Only the workspace owner can do this");
         }
+
         return member;
     }
 
-    /** Only workspace owners and admins may edit task fields or change assignees. */
+    /** A member may edit task details only when they created the task. */
     public void requireCanEditTask(WorkspaceMember member, Task task) {
         if (member.getRole() != WorkspaceRole.MEMBER) {
             return;
@@ -73,8 +100,8 @@ public class PermissionService {
 
     /**
      * A member may move tasks they created, tasks assigned to them, or unassigned tasks.
-     * Every task must pass through In Review before it can become Done. Only an owner
-     * or admin may approve a task by moving it from In Review to Done.
+     * Every task must pass through In Review before it can become Done.
+     * Only an owner or admin may approve a task from In Review to Done.
      */
     public void requireCanMoveTask(
             WorkspaceMember member, Task task, TaskStatus targetStatus) {
@@ -113,6 +140,7 @@ public class PermissionService {
         if (member.getRole() != WorkspaceRole.MEMBER) {
             return;
         }
+
         if (!member.getUser().getId().equals(task.getReporter().getId())) {
             throw new ForbiddenException(
                     "You can only delete tasks you created");

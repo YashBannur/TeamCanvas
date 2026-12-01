@@ -65,10 +65,13 @@ class ProjectIntegrationTest extends ApiTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"));
 
-        post(owner, url, Map.of(
-                        "name", "X",
-                        "startDate", "2026-12-01",
-                        "dueDate", "2026-11-01"))
+        post(
+                        owner,
+                        url,
+                        Map.of(
+                                "name", "X",
+                                "startDate", "2026-12-01",
+                                "dueDate", "2026-11-01"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("Due date cannot be before start date"));
@@ -78,13 +81,18 @@ class ProjectIntegrationTest extends ApiTestSupport {
     }
 
     @Test
-    void list_showsActiveProjectsByDefault_andArchivedOnRequest() throws Exception {
+    void list_showsActiveProjectsByDefault_andArchivedOnRequest()
+            throws Exception {
         TestUser owner = newUser();
         TestUser member = newUser();
         long workspaceId = createWorkspace(owner);
         addMember(owner, workspaceId, member, "MEMBER");
+
         long active = createProject(owner, workspaceId);
         long archived = createProject(owner, workspaceId);
+
+        addProjectMember(owner, active, member);
+        addProjectMember(owner, archived, member);
 
         patch(owner, "/api/projects/" + archived, Map.of("status", "ARCHIVED"))
                 .andExpect(status().isOk())
@@ -135,11 +143,15 @@ class ProjectIntegrationTest extends ApiTestSupport {
         TestUser member = newUser();
         long workspaceId = createWorkspace(owner);
         addMember(owner, workspaceId, member, "MEMBER");
+
         long projectId = createProject(owner, workspaceId);
+        addProjectMember(owner, projectId, member);
+
         String url = "/api/projects/" + projectId;
 
         get(member, url).andExpect(status().isOk());
-        patch(member, url, Map.of("name", "Renamed")).andExpect(status().isForbidden());
+        patch(member, url, Map.of("name", "Renamed"))
+                .andExpect(status().isForbidden());
         delete(member, url).andExpect(status().isForbidden());
     }
 
@@ -195,9 +207,11 @@ class ProjectIntegrationTest extends ApiTestSupport {
         createTask(owner, projectId, Map.of("title", "Three"));
         createTask(owner, projectId, Map.of("title", "Four"));
 
-        patch(owner, "/api/tasks/" + first + "/move", Map.of("status", "IN_REVIEW"))
+        patch(owner, "/api/tasks/" + first + "/move",
+                        Map.of("status", "IN_REVIEW"))
                 .andExpect(status().isOk());
-        patch(owner, "/api/tasks/" + first + "/move", Map.of("status", "DONE"))
+        patch(owner, "/api/tasks/" + first + "/move",
+                        Map.of("status", "DONE"))
                 .andExpect(status().isOk());
 
         get(owner, "/api/projects/" + projectId)
@@ -206,9 +220,11 @@ class ProjectIntegrationTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.completedTasks").value(1))
                 .andExpect(jsonPath("$.progressPercent").value(25));
 
-        patch(owner, "/api/tasks/" + second + "/move", Map.of("status", "IN_REVIEW"))
+        patch(owner, "/api/tasks/" + second + "/move",
+                        Map.of("status", "IN_REVIEW"))
                 .andExpect(status().isOk());
-        patch(owner, "/api/tasks/" + second + "/move", Map.of("status", "DONE"))
+        patch(owner, "/api/tasks/" + second + "/move",
+                        Map.of("status", "DONE"))
                 .andExpect(status().isOk());
 
         get(owner, "/api/workspaces/" + workspaceId + "/projects")

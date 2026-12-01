@@ -14,6 +14,7 @@ import {
   TASK_STATUS_ORDER
 } from '../../constants/taskStatus';
 import { taskService } from '../../services/taskService';
+import { projectService } from '../../services/projectService';
 import { useToast } from '../../context/ToastContext';
 import { parseApiError } from '../../utils/apiError';
 
@@ -27,6 +28,7 @@ export function KanbanBoard({
 }) {
   const { error: showErrorToast, success } = useToast();
   const [columns, setColumns] = useState(boardData?.columns || {});
+  const [projectMembers, setProjectMembers] = useState([]);
 
   useEffect(() => {
     if (boardData?.columns) {
@@ -34,11 +36,28 @@ export function KanbanBoard({
     }
   }, [boardData]);
 
+  useEffect(() => {
+    let isCurrent = true;
+
+    projectService
+      .getMembers(projectId)
+      .then((result) => {
+        if (isCurrent) {
+          setProjectMembers(Array.isArray(result) ? result : []);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) setProjectMembers([]);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [projectId]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5
-      }
+      activationConstraint: { distance: 5 }
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates
@@ -90,11 +109,8 @@ export function KanbanBoard({
     let targetIndex;
 
     if (TASK_STATUS_ORDER.includes(overId)) {
-      // Dropping on the column itself places the task at the bottom.
       targetIndex = nextTargetTasks.length;
     } else {
-      // Find the target after removing the active task. This handles
-      // reordering within the same column without an off-by-one index.
       targetIndex = nextTargetTasks.findIndex((task) => task.id === overId);
       if (targetIndex < 0) return;
     }
@@ -105,8 +121,9 @@ export function KanbanBoard({
     if (sourceColumn === targetColumn) {
       const oldOrder = (columns[sourceColumn] || []).map((task) => task.id);
       const newOrder = nextTargetTasks.map((task) => task.id);
-      const orderUnchanged = oldOrder.every((id, index) => id === newOrder[index]);
-
+      const orderUnchanged = oldOrder.every(
+        (id, index) => id === newOrder[index]
+      );
       if (orderUnchanged) return;
     }
 
@@ -176,14 +193,14 @@ export function KanbanBoard({
     }
   };
 
-  const handleQuickAdd = async (status, title) => {
+  const handleCreateTask = async (status, payload) => {
     try {
-      await taskService.create(projectId, { title, status });
+      await taskService.create(projectId, payload);
       success('Task created');
       onReloadBoard();
     } catch (err) {
       const parsed = parseApiError(err);
-      showErrorToast(parsed.message || 'Failed to create task');
+      throw new Error(parsed.message || 'Failed to create task');
     }
   };
 
@@ -203,7 +220,8 @@ export function KanbanBoard({
               onOpenTask={onOpenTask}
               canMoveTask={canMoveTask}
               isArchived={isArchived}
-              onQuickAddTask={handleQuickAdd}
+              projectMembers={projectMembers}
+              onCreateTask={(payload) => handleCreateTask(statusKey, payload)}
               onMoveToStatus={handleMoveToStatus}
             />
           ))}

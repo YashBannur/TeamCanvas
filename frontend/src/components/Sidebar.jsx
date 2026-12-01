@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Briefcase, Mail, LogOut, KanbanSquare, X } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Briefcase,
+  Mail,
+  LogOut,
+  KanbanSquare,
+  X,
+  Clock3
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { invitationService } from '../services/invitationService';
 import { Avatar } from './ui/Avatar';
@@ -12,6 +20,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
 
   useEffect(() => {
     let isSubscribed = true;
+
     invitationService
       .getMyInvitations()
       .then((invites) => {
@@ -27,9 +36,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   }, [location.pathname]);
 
   const handleNavClick = () => {
-    if (window.innerWidth <= 768) {
-      onClose();
-    }
+    if (window.innerWidth <= 768) onClose();
   };
 
   return (
@@ -84,6 +91,17 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             </NavLink>
 
             <NavLink
+              to="/attendance"
+              className={({ isActive }) =>
+                isActive ? 'sidebar-link active' : 'sidebar-link'
+              }
+              onClick={handleNavClick}
+            >
+              <Clock3 size={18} />
+              <span>Attendance</span>
+            </NavLink>
+
+            <NavLink
               to="/invitations"
               className={({ isActive }) =>
                 isActive ? 'sidebar-link active' : 'sidebar-link'
@@ -113,6 +131,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             <span className="user-email">{user?.email}</span>
           </div>
         </Link>
+
         <button
           type="button"
           className="icon-button"
