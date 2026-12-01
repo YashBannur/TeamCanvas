@@ -77,3 +77,43 @@
   align-items: center;
   gap: 10px;
 }
+
+/* Dark theme empty state */
+:root[data-theme='dark'] .invitations-page .tc-empty-state {
+  color: #f1f2f8;
+  background: #191c27;
+  border-color: #2d3242;
+}
+
+:root[data-theme='dark'] .invitations-page .tc-empty-state__icon {
+  color: #c1c8d8;
+  background-color: #292e40;
+}
+
+:root[data-theme='dark'] .invitations-page .tc-empty-state__title {
+  color: #f1f2f8;
+}
+
+:root[data-theme='dark'] .invitations-page .tc-empty-state__description {
+  color: #a5adbf;
+}
+
+@media (max-width: 640px) {
+  .invitations-page {
+    padding: 22px 16px;
+  }
+
+  .invitation-card {
+    align-items: flex-start;
+    padding: 18px;
+  }
+
+  .invitation-card__title-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .invitation-card__actions {
+    width: 100%;
+  }
+}

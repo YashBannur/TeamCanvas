@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Clock3, LogIn, LogOut, RefreshCw } from 'lucide-react';
+import { Building2, CalendarDays, Clock3, LogIn, LogOut, RefreshCw, X } from 'lucide-react';
 import { attendanceService } from '../../services/attendanceService';
+import { workspaceService } from '../../services/workspaceService';
 import { useToast } from '../../context/ToastContext';
 
 function getBrowserTimeZone() {
@@ -43,6 +44,29 @@ function formatDuration(totalSeconds) {
   return `${hours}h ${minutes}m`;
 }
 
+function localDateValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatClock(value, timeZone) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      hour: 'numeric',
+      minute: '2-digit',
+      ...(timeZone ? { timeZone } : {})
+    }).format(date);
+  } catch {
+    return formatTimestamp(value);
+  }
+}
+
 function getErrorMessage(error, fallback) {
   return (
     error?.response?.data?.message ||
@@ -62,6 +86,67 @@ export default function Attendance() {
   const [submitting, setSubmitting] = useState(false);
   const [pageError, setPageError] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [workspaces, setWorkspaces] = useState([]);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
+  const [teamDate, setTeamDate] = useState(() => localDateValue());
+  const [teamRows, setTeamRows] = useState([]);
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [teamError, setTeamError] = useState('');
+  const [teamRefresh, setTeamRefresh] = useState(0);
+  const [activeTab, setActiveTab] = useState('mine');
+  const [selectedTeamRow, setSelectedTeamRow] = useState(null);
+
+  useEffect(() => {
+    if (!selectedTeamRow) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setSelectedTeamRow(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedTeamRow]);
+
+  useEffect(() => {
+    let cancelled = false;
+    workspaceService.getAll()
+      .then((items) => {
+        if (cancelled) return;
+        const manageable = (Array.isArray(items) ? items : []).filter(
+          (workspace) => workspace.myRole === 'OWNER' || workspace.myRole === 'ADMIN'
+        );
+        setWorkspaces(manageable);
+        if (manageable.length > 0) {
+          setSelectedWorkspaceId(String(manageable[0].id));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setWorkspaces([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadTeamAttendance = useCallback(async () => {
+    if (!selectedWorkspaceId || !teamDate) return;
+    setTeamLoading(true);
+    setTeamError('');
+    try {
+      const rows = await attendanceService.getWorkspaceAttendance(
+        selectedWorkspaceId,
+        teamDate
+      );
+      setTeamRows(Array.isArray(rows) ? rows : []);
+    } catch (error) {
+      setTeamError(getErrorMessage(error, 'Could not load team attendance.'));
+    } finally {
+      setTeamLoading(false);
+    }
+  }, [selectedWorkspaceId, teamDate]);
+
+  useEffect(() => {
+    loadTeamAttendance();
+  }, [loadTeamAttendance, teamRefresh]);
 
   const loadAttendance = useCallback(async () => {
     setPageError('');
@@ -175,6 +260,201 @@ export default function Attendance() {
           Times are recorded by the server and displayed in {timeZone}.
         </p>
       </header>
+
+      {workspaces.length > 0 && (
+        <nav className="attendance-tabs" aria-label="Attendance views">
+          <button
+            type="button"
+            className={`attendance-tabs__button ${activeTab === 'mine' ? 'active' : ''}`}
+            onClick={() => setActiveTab('mine')}
+          >
+            <Clock3 size={16} /> My Attendance
+          </button>
+          <button
+            type="button"
+            className={`attendance-tabs__button ${activeTab === 'team' ? 'active' : ''}`}
+            onClick={() => setActiveTab('team')}
+          >
+            <Building2 size={16} /> Team Attendance
+          </button>
+        </nav>
+      )}
+
+      {activeTab === 'team' && workspaces.length > 0 ? (
+        <>
+        <section className="attendance-team-card" aria-labelledby="team-attendance-title">
+          <div className="attendance-team-card__heading">
+            <div>
+              <h2 id="team-attendance-title">Team attendance</h2>
+              <p>View attendance and daily summaries for workspace members.</p>
+            </div>
+            <button
+              type="button"
+              className="button-secondary attendance-refresh"
+              onClick={() => setTeamRefresh((value) => value + 1)}
+              disabled={teamLoading}
+              aria-label="Refresh team attendance"
+            >
+              <RefreshCw size={15} className={teamLoading ? 'attendance-spinning' : ''} />
+              Refresh
+            </button>
+          </div>
+
+          <div className="attendance-team-filters">
+            <label>
+              <span>Workspace</span>
+              <select
+                value={selectedWorkspaceId}
+                onChange={(event) => setSelectedWorkspaceId(event.target.value)}
+              >
+                {workspaces.map((workspace) => (
+                  <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Date</span>
+              <span className="attendance-date-input">
+                <CalendarDays size={16} />
+                <input
+                  type="date"
+                  value={teamDate}
+                  onChange={(event) => setTeamDate(event.target.value)}
+                />
+              </span>
+            </label>
+          </div>
+
+          {teamError && <p className="attendance-team-error" role="alert">{teamError}</p>}
+
+          <div className="attendance-team-counts" aria-live="polite">
+            {['Active', 'Finished', 'Not started'].map((status) => (
+              <div className="attendance-team-count" key={status}>
+                <span>{status}</span>
+                <strong>{teamRows.filter((row) => row.status === status).length}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="attendance-team-table-wrap">
+            <table className="attendance-team-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Status</th>
+                  <th>Check in</th>
+                  <th>Check out</th>
+                  <th>Hours</th>
+                  <th>Daily summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                {teamLoading ? (
+                  <tr><td colSpan="6" className="attendance-team-message">Loading team attendance…</td></tr>
+                ) : teamRows.length === 0 ? (
+                  <tr><td colSpan="6" className="attendance-team-message">No workspace members found.</td></tr>
+                ) : teamRows.map((row) => (
+                  <tr
+                    key={row.userId}
+                    className="attendance-team-row"
+                    tabIndex={0}
+                    aria-label={`Open attendance details for ${row.name}`}
+                    onClick={() => setSelectedTeamRow(row)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedTeamRow(row);
+                      }
+                    }}
+                  >
+                    <td>
+                      <strong>{row.name}</strong>
+                      <small>{row.email}</small>
+                    </td>
+                    <td><span className={`attendance-status attendance-status--${row.status.toLowerCase().replaceAll(' ', '-')}`}>{row.status}</span></td>
+                    <td>{formatClock(row.checkedInAt, row.timeZone)}</td>
+                    <td>{formatClock(row.checkedOutAt, row.timeZone)}</td>
+                    <td>{formatDuration(row.durationSeconds)}</td>
+                    <td className="attendance-team-summary">
+                      <span className="attendance-team-summary__text" title={row.summary || ''}>
+                        {row.summary || '—'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        {selectedTeamRow && (
+          <div
+            className="tc-modal-backdrop attendance-detail-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setSelectedTeamRow(null);
+            }}
+          >
+            <section
+              className="tc-modal attendance-detail-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="attendance-detail-title"
+            >
+              <header className="tc-modal__header attendance-detail-modal__header">
+                <div>
+                  <h2 className="tc-modal__title" id="attendance-detail-title">
+                    Attendance Details
+                  </h2>
+                  <p>{selectedTeamRow.name} · {formatWorkDate(selectedTeamRow.workDate)}</p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button attendance-detail-modal__close"
+                  onClick={() => setSelectedTeamRow(null)}
+                  aria-label="Close attendance details"
+                >
+                  <X size={20} />
+                </button>
+              </header>
+
+              <div className="tc-modal__body attendance-detail-modal__body">
+                <div className="attendance-detail-modal__member">
+                  <span className="attendance-detail-modal__avatar">
+                    {(selectedTeamRow.name || '?').charAt(0).toUpperCase()}
+                  </span>
+                  <div>
+                    <strong>{selectedTeamRow.name}</strong>
+                    <span>{selectedTeamRow.email}</span>
+                  </div>
+                  <span className={`attendance-status attendance-status--${selectedTeamRow.status.toLowerCase().replaceAll(' ', '-')}`}>
+                    {selectedTeamRow.status}
+                  </span>
+                </div>
+
+                <div className="attendance-detail-modal__facts">
+                  <div><span>Work date</span><strong>{formatWorkDate(selectedTeamRow.workDate)}</strong></div>
+                  <div><span>Check in</span><strong>{formatClock(selectedTeamRow.checkedInAt, selectedTeamRow.timeZone)}</strong></div>
+                  <div><span>Check out</span><strong>{formatClock(selectedTeamRow.checkedOutAt, selectedTeamRow.timeZone)}</strong></div>
+                  <div><span>Total time</span><strong>{formatDuration(selectedTeamRow.durationSeconds)}</strong></div>
+                  <div><span>Time zone</span><strong>{selectedTeamRow.timeZone || '—'}</strong></div>
+                </div>
+
+                <div className="attendance-detail-modal__summary">
+                  <h3>Daily summary</h3>
+                  <p>{selectedTeamRow.summary || 'No summary was submitted for this date.'}</p>
+                </div>
+              </div>
+
+              <footer className="tc-modal__footer attendance-detail-modal__footer">
+                <button type="button" className="button-secondary" onClick={() => setSelectedTeamRow(null)}>
+                  Close
+                </button>
+              </footer>
+            </section>
+          </div>
+        )}
+        </>
+      ) : (
+        <>
 
       {pageError && (
         <div
@@ -412,6 +692,8 @@ export default function Attendance() {
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

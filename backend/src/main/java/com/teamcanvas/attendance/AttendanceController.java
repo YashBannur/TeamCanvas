@@ -3,6 +3,7 @@ package com.teamcanvas.attendance;
 import com.teamcanvas.security.UserPrincipal;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.time.LocalDate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,5 +50,14 @@ public class AttendanceController {
     public List<AttendanceResponse> history(
             @AuthenticationPrincipal UserPrincipal principal) {
         return attendanceService.history(principal.getId());
+    }
+
+    @GetMapping("/workspaces/{workspaceId}")
+    public List<AttendanceResponse.TeamMember> workspaceAttendance(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @org.springframework.web.bind.annotation.PathVariable Long workspaceId,
+            @RequestParam LocalDate date) {
+        return attendanceService.workspaceAttendance(
+                workspaceId, principal.getId(), date);
     }
 }

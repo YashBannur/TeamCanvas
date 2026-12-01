@@ -21,5 +21,12 @@ export const attendanceService = {
   async getHistory() {
     const response = await api.get('/api/attendance/history');
     return response.data;
+  },
+
+  async getWorkspaceAttendance(workspaceId, date) {
+    const response = await api.get(`/api/attendance/workspaces/${workspaceId}`, {
+      params: { date }
+    });
+    return response.data;
   }
 };
