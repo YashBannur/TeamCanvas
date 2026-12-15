@@ -15,6 +15,7 @@ import Profile from './pages/Profile/Profile';
 import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications/Notifications';
 import Attendance from './pages/Attendance/Attendance';
+import DirectMessages from "./pages/DirectMessages/DirectMessages";
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
                 <Route path="/projects/:projectId" element={<ProjectDetail />} />
                 <Route path="/attendance" element={<Attendance />} />
                 <Route path="/invitations" element={<Invitations />} />
+                <Route path="/messages" element={<DirectMessages />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/notifications" element={<Notifications />} />
               </Route>

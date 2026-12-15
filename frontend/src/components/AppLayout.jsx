@@ -4,11 +4,25 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import './AppLayout.css';
 
+const SPOTLIGHT_SELECTOR = '.workspace-card, .project-card, .analytics-metric, .analytics-chart-card';
+
+function updateCardSpotlight(event) {
+  const card = event.target instanceof Element
+    ? event.target.closest(SPOTLIGHT_SELECTOR)
+    : null;
+
+  if (!card) return;
+
+  const bounds = card.getBoundingClientRect();
+  card.style.setProperty('--spotlight-x', `${event.clientX - bounds.left}px`);
+  card.style.setProperty('--spotlight-y', `${event.clientY - bounds.top}px`);
+}
+
 export default function AppLayout() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" onPointerMove={updateCardSpotlight}>
       {mobileDrawerOpen && (
         <div
           className="mobile-drawer-backdrop"

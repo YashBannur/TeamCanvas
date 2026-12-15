@@ -56,6 +56,7 @@ public class SecurityConfig {
                                 "/api/auth/logout").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/ws", "/ws/**").permitAll()
                         .anyRequest().authenticated())
                 // Created with "new" (not a @Bean) on purpose: a Filter bean would also be auto-registered
                 // in the servlet container and run twice.

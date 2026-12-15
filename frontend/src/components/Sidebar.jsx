@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { invitationService } from '../services/invitationService';
 import { Avatar } from './ui/Avatar';
+import {MessageCircle} from "lucide-react";
 
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const { user, logout } = useAuth();
@@ -113,6 +114,17 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               {inviteCount > 0 && (
                 <span className="sidebar-badge">{inviteCount}</span>
               )}
+            </NavLink>
+
+            <NavLink
+              to="/messages"
+              className={({ isActive }) =>
+                isActive ? "sidebar-link active" : "sidebar-link"
+              }
+              onClick={handleNavClick}
+            >
+              <MessageCircle size={18} />
+              <span>Direct Messages</span>
             </NavLink>
           </nav>
         </div>

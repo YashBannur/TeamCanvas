@@ -1,0 +1,35 @@
+import api from "./api";
+
+export const directMessageService = {
+  async getContacts() {
+    const { data } = await api.get("/api/direct-messages/contacts");
+    return data;
+  },
+
+  async getConversations() {
+    const { data } = await api.get("/api/direct-messages/conversations");
+    return data;
+  },
+
+  async startConversation(otherUserId) {
+    const { data } = await api.post("/api/direct-messages/conversations", {
+      otherUserId,
+    });
+    return data;
+  },
+
+  async getMessages(conversationId) {
+    const { data } = await api.get(
+      `/api/direct-messages/conversations/${conversationId}/messages`,
+    );
+    return data;
+  },
+
+  async sendMessage(conversationId, content) {
+    const { data } = await api.post(
+      `/api/direct-messages/conversations/${conversationId}/messages`,
+      { content },
+    );
+    return data;
+  },
+};
