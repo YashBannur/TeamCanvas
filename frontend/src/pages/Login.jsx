@@ -1,18 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import {
   ArrowRight,
+  CheckCircle2,
+  Circle,
   Eye,
   EyeOff,
+  FolderKanban,
   LockKeyhole,
   Mail,
+  Moon,
   PanelsTopLeft,
+  Sparkles,
+  Sun,
+  Users,
 } from "lucide-react";
-import Landing from "./Landing";
 import { useAuth } from "../context/AuthContext";
 import { parseApiError } from "../utils/apiError";
 import "./Auth.css";
 import "./AuthForm.css";
+
+const THEME_STORAGE_KEY = "teamcanvas-theme";
+
+function getSavedTheme() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
 
 export default function Login() {
   const { status, isAuthenticated, login } = useAuth();
@@ -23,6 +39,17 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [theme, setTheme] = useState(getSavedTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // The selected theme still applies for this visit if storage is unavailable.
+    }
+  }, [theme]);
 
   // The route guard (next step) sends people here with "state.from"; after login they return to that page.
   const redirectTo = location.state?.from?.pathname ?? "/dashboard";
@@ -56,11 +83,6 @@ export default function Login() {
 
   return (
     <div className="auth-login-page">
-      {/* "inert" keeps keyboard users from tabbing into the blurred page behind the card */}
-      <div className="auth-landing-background" aria-hidden="true" inert>
-        <Landing />
-      </div>
-
       <div className="auth-login-overlay">
         <header className="auth-topbar">
           <Link to="/" className="auth-brand">
@@ -70,13 +92,68 @@ export default function Login() {
             <span>TeamCanvas</span>
           </Link>
 
-          <p>
-            Don't have an account?{" "}
-            <Link to="/register">Sign up</Link>
-          </p>
+          <div className="auth-login-tools">
+            <button
+              type="button"
+              className="auth-theme-switch"
+              onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+            >
+              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+            </button>
+            <p>
+              Don't have an account? <Link to="/register">Sign up</Link>
+            </p>
+          </div>
         </header>
 
         <main className="auth-login-main">
+          <aside className="auth-login-showcase" aria-label="TeamCanvas workspace preview">
+            <div className="auth-showcase-copy">
+              <span className="auth-showcase-kicker"><Sparkles size={15} /> MADE FOR TEAMS THAT MOVE</span>
+              <h2>Big ideas move <span>better together.</span></h2>
+              <p>Bring projects, people, and daily progress into one clear workspace.</p>
+            </div>
+
+            <div className="auth-dashboard-preview" aria-hidden="true">
+              <div className="auth-preview-topbar">
+                <div className="auth-preview-dots"><i /><i /><i /></div>
+                <span>TEAMCANVAS / WORKSPACE</span>
+                <span className="auth-preview-avatar">Y</span>
+              </div>
+              <div className="auth-preview-content">
+                <div className="auth-preview-heading">
+                  <div>
+                    <small>MONDAY, 9:41 AM</small>
+                    <strong>Good morning, Yash</strong>
+                  </div>
+                  <span className="auth-preview-live"><i /> Team online</span>
+                </div>
+                <div className="auth-preview-metrics">
+                  <div><small>Active projects</small><strong>08</strong><span>Across your workspace</span></div>
+                  <div><small>Tasks completed</small><strong>24</strong><span className="auth-preview-positive">↑ Moving forward</span></div>
+                </div>
+                <div className="auth-preview-task-head"><strong>Team focus</strong><span>This week <Circle size={12} /></span></div>
+                <div className="auth-preview-task"><CheckCircle2 size={16} /><span>Shape the product launch</span><i className="auth-preview-tag violet">DESIGN</i></div>
+                <div className="auth-preview-task"><Circle size={16} /><span>Review sprint priorities</span><i className="auth-preview-tag cyan">PLANNING</i></div>
+                <div className="auth-preview-task"><Circle size={16} /><span>Share the latest build</span><i className="auth-preview-tag orange">DEVELOPMENT</i></div>
+              </div>
+            </div>
+
+            <div className="auth-showcase-float auth-showcase-float--team" aria-hidden="true">
+              <span className="auth-showcase-float-icon"><Users size={16} /></span>
+              <span><strong>Your team, in sync</strong><small>One shared view of the work</small></span>
+              <i className="auth-showcase-online" />
+            </div>
+            <div className="auth-showcase-float auth-showcase-float--project" aria-hidden="true">
+              <span className="auth-showcase-float-icon cyan"><FolderKanban size={16} /></span>
+              <span><strong>Project momentum</strong><small>Progress you can see</small></span>
+              <span className="auth-showcase-progress"><i /></span>
+            </div>
+          </aside>
+
           <section className="auth-card auth-login-card">
             <span className="auth-eyebrow">WELCOME BACK</span>
 
