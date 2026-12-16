@@ -29,7 +29,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -45,7 +44,7 @@ class AuthServiceTest {
     @Mock
     private PasswordResetTokenRepository passwordResetTokenRepository;
     @Mock
-    private JavaMailSender mailSender;
+    private BrevoEmailService emailService;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -61,7 +60,7 @@ class AuthServiceTest {
                 new AppProperties.Cors(List.of("http://localhost:5173")));
         authService = new AuthService(userRepository, refreshTokenRepository, passwordEncoder,
                 authenticationManager, new JwtService(properties), properties,
-                passwordResetTokenRepository, mailSender, "http://localhost:5173", "no-reply@teamcanvas.app",
+                passwordResetTokenRepository, emailService, "http://localhost:5173",
                 Duration.ofMinutes(20), Duration.ofMinutes(1));
     }
 

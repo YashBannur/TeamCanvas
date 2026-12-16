@@ -19,9 +19,6 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -50,9 +47,8 @@ public class AuthService {
     private final JwtService jwtService;
     private final AppProperties properties;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
-    private final JavaMailSender mailSender;
+    private final BrevoEmailService emailService;
     private final String frontendUrl;
-    private final String mailFrom;
     private final Duration resetExpiry;
     private final Duration resetResendCooldown;
 
@@ -63,9 +59,8 @@ public class AuthService {
                        JwtService jwtService,
                        AppProperties properties,
                        PasswordResetTokenRepository passwordResetTokenRepository,
-                       JavaMailSender mailSender,
+                       BrevoEmailService emailService,
                        @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
-                       @Value("${spring.mail.from:no-reply@teamcanvas.app}") String mailFrom,
                        @Value("${app.password-reset.expiry:20m}") Duration resetExpiry,
                        @Value("${app.password-reset.resend-cooldown:1m}") Duration resetResendCooldown) {
         this.userRepository = userRepository;
@@ -75,9 +70,8 @@ public class AuthService {
         this.jwtService = jwtService;
         this.properties = properties;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
-        this.mailSender = mailSender;
+        this.emailService = emailService;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
-        this.mailFrom = mailFrom;
         this.resetExpiry = resetExpiry;
         this.resetResendCooldown = resetResendCooldown;
     }
@@ -125,18 +119,11 @@ public class AuthService {
                     new PasswordResetToken(user, TokenUtil.sha256Hex(rawToken), now.plus(resetExpiry)));
 
             String link = frontendUrl + "/reset-password?token=" + rawToken;
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(mailFrom);
-            message.setTo(user.getEmail());
-            message.setSubject("Reset your TeamCanvas password");
-            message.setText("We received a request to reset your TeamCanvas password.\n\n"
-                    + "Use this link within " + resetExpiry.toMinutes() + " minutes:\n" + link + "\n\n"
-                    + "If you did not request this, you can ignore this email.");
             try {
-                mailSender.send(message);
-            } catch (MailException ex) {
+                emailService.sendPasswordReset(user.getEmail(), link, resetExpiry.toMinutes());
+            } catch (RuntimeException ex) {
                 // Do not reveal whether an account exists or expose mail-provider details to the requester.
-                log.error("Could not send a password reset email", ex);
+                log.error("Could not send a password reset email through Brevo");
             }
         });
     }

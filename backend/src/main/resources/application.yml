@@ -8,18 +8,6 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3306/teamcanvas?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-  mail:
-    host: ${MAIL_HOST:localhost}
-    port: ${MAIL_PORT:1025}
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
-    from: ${MAIL_FROM:no-reply@teamcanvas.app}
-    properties:
-      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
-      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
-      mail.smtp.connectiontimeout: 5000
-      mail.smtp.timeout: 5000
-      mail.smtp.writetimeout: 5000
   jpa:
     open-in-view: false
     hibernate:
@@ -45,6 +33,10 @@ management:
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  brevo:
+    api-key: ${BREVO_API_KEY:}
+    from-email: ${BREVO_FROM_EMAIL:no-reply@teamcanvas.app}
+    from-name: ${BREVO_FROM_NAME:TeamCanvas}
   password-reset:
     expiry: 20m
     resend-cooldown: 1m
