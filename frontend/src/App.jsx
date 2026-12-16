@@ -16,6 +16,7 @@ import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications/Notifications';
 import Attendance from './pages/Attendance/Attendance';
 import DirectMessages from "./pages/DirectMessages/DirectMessages";
+import { ForgotPassword, ResetPassword } from './pages/PasswordRecovery';
 
 export default function App() {
   return (
@@ -26,6 +27,8 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>

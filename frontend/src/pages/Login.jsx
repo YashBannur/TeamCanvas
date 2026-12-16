@@ -212,6 +212,8 @@ export default function Login() {
                 <p className="auth-field-error" id="login-password-error">{fieldErrors.password}</p>
               )}
 
+              <p className="auth-forgot-link"><Link to="/forgot-password">Forgot password?</Link></p>
+
               <button className="auth-submit" type="submit" disabled={submitting}>
                 {submitting ? (
                   <>

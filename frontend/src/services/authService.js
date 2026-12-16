@@ -14,6 +14,14 @@ export async function login({ email, password }) {
   return data.user;
 }
 
+export async function requestPasswordReset(email) {
+  await api.post("/api/auth/forgot-password", { email });
+}
+
+export async function resetPassword({ token, password }) {
+  await api.post("/api/auth/reset-password", { token, password });
+}
+
 // Called once when the app starts: the access token lives in memory and is gone after a page reload,
 // but the refresh cookie may still be valid. Returns the user, or null if there is no valid session.
 export async function restoreSession() {

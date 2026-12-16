@@ -63,6 +63,105 @@
   }
 }
 
+.auth-forgot-link {
+  display: flex;
+  justify-content: flex-end;
+  margin: -7px 0 18px;
+  font-size: 13px;
+}
+
+.auth-forgot-link a,
+.password-recovery-back {
+  color: var(--login-accent, #6258e8);
+  font-weight: 700;
+}
+
+.password-recovery-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--login-muted, #68738f);
+  font-size: 13px;
+}
+
+.password-recovery-main {
+  display: grid;
+  min-height: calc(100vh - 82px);
+  place-items: center;
+  padding: 28px 20px 56px;
+}
+
+.password-recovery-card {
+  max-width: 470px;
+}
+
+.password-recovery-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin: 0 0 19px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--login-accent, #6258e8) 25%, transparent);
+  border-radius: 15px;
+  color: var(--login-accent, #6258e8);
+  background: color-mix(in srgb, var(--login-accent, #6258e8) 10%, var(--login-surface, #fff));
+}
+
+.password-recovery-card .auth-description {
+  margin: 11px 0 24px;
+  color: var(--login-muted, #68738f);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.password-recovery-card form > label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--login-text, #171a31);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.password-recovery-card .auth-input-wrap {
+  margin-bottom: 19px;
+}
+
+.password-recovery-card .auth-submit {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 3px;
+}
+
+.password-recovery-card .auth-card-footer {
+  margin: 23px 0 0;
+  text-align: center;
+}
+
+.password-recovery-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgb(52 211 153 / 32%);
+  border-radius: 11px;
+  color: #128357;
+  background: rgb(52 211 153 / 10%);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.password-recovery-success svg { flex: 0 0 auto; margin-top: 1px; }
+
+:root[data-theme='dark'] .password-recovery-success { color: #6ee7b7; }
+
+@media (max-width: 600px) {
+  .password-recovery-main { min-height: calc(100vh - 72px); padding: 20px 15px 34px; }
+  .password-recovery-card { padding: 29px 23px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-spinner {
     animation-duration: 2s;
