@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class StompJwtChannelInterceptor implements ChannelInterceptor {
 
     private static final String PRIVATE_QUEUE = "/user/queue/direct-messages";
+    private static final String PRESENCE_QUEUE = "/user/queue/presence";
 
     private final JwtService jwtService;
 
@@ -49,8 +50,9 @@ public class StompJwtChannelInterceptor implements ChannelInterceptor {
         }
 
         if (SimpMessageType.SUBSCRIBE.equals(accessor.getMessageType())) {
+            String destination = accessor.getDestination();
             if (accessor.getUser() == null
-                    || !PRIVATE_QUEUE.equals(accessor.getDestination())) {
+                    || (!PRIVATE_QUEUE.equals(destination) && !PRESENCE_QUEUE.equals(destination))) {
                 throw new AccessDeniedException("Subscription is not allowed");
             }
         }

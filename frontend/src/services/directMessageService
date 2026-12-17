@@ -32,4 +32,12 @@ export const directMessageService = {
     );
     return data;
   },
+
+  async markDelivered(conversationId, messageId) {
+    await api.post(`/api/direct-messages/conversations/${conversationId}/messages/${messageId}/delivered`);
+  },
+
+  async markRead(conversationId) {
+    await api.post(`/api/direct-messages/conversations/${conversationId}/read`);
+  },
 };

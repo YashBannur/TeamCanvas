@@ -51,4 +51,36 @@ public class BrevoEmailService {
                 .retrieve()
                 .toBodilessEntity();
     }
+
+    public void sendLoginCode(String recipient, String name, String code, long expiryMinutes) {
+        sendText(recipient, "Your TeamCanvas login code", "Hi " + name + ",\n\n"
+                + "Your TeamCanvas login code is " + code + ". It expires in " + expiryMinutes
+                + " minutes and can only be used once. If you did not request it, you can ignore this email.");
+    }
+
+    public void sendWelcome(String recipient, String name) {
+        sendText(recipient, "Welcome to TeamCanvas", "Hi " + name + ",\n\n"
+                + "Your TeamCanvas account is ready. Sign in to organize your projects, tasks, and team conversations.\n\n"
+                + "TeamCanvas");
+    }
+
+    public void sendWorkspaceInvitation(String recipient, String inviteeName, String inviterName,
+                                        String workspaceName, String role, String invitationLink) {
+        sendText(recipient, "You're invited to " + workspaceName + " on TeamCanvas",
+                "Hi " + inviteeName + ",\n\n" + inviterName + " invited you to join the workspace \""
+                        + workspaceName + "\" as a " + role + ".\n\n"
+                        + "Sign in to review your invitation: " + invitationLink + "\n\n"
+                        + "Invitations expire after 7 days.");
+    }
+
+    private void sendText(String recipient, String subject, String text) {
+        if (apiKey.isBlank()) throw new IllegalStateException("BREVO_API_KEY is not configured");
+        Map<String, Object> payload = Map.of(
+                "sender", Map.of("name", fromName, "email", fromEmail),
+                "to", List.of(Map.of("email", recipient)),
+                "subject", subject,
+                "textContent", text);
+        restClient.post().uri(SEND_EMAIL_URL).contentType(MediaType.APPLICATION_JSON)
+                .header("api-key", apiKey).body(payload).retrieve().toBodilessEntity();
+    }
 }

@@ -8,5 +8,7 @@ public record DirectMessageResponse(
         Long senderId,
         String senderName,
         String content,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant deliveredAt,
+        Instant readAt) {
 }

@@ -1,6 +1,7 @@
 package com.teamcanvas.invitation;
 
 import com.teamcanvas.activity.ActivityLogWriter;
+import com.teamcanvas.auth.BrevoEmailService;
 import com.teamcanvas.common.exception.BadRequestException;
 import com.teamcanvas.common.exception.ConflictException;
 import com.teamcanvas.common.exception.ForbiddenException;
@@ -20,11 +21,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class InvitationService {
+
+    private static final Logger log = LoggerFactory.getLogger(InvitationService.class);
 
     static final Duration VALIDITY = Duration.ofDays(7);
 
@@ -34,19 +40,25 @@ public class InvitationService {
     private final PermissionService permissionService;
     private final ActivityLogWriter activityLogWriter;
     private final NotificationService notificationService;
+    private final BrevoEmailService emailService;
+    private final String frontendUrl;
 
     public InvitationService(InvitationRepository invitationRepository,
                              WorkspaceMemberRepository memberRepository,
                              UserRepository userRepository,
                              PermissionService permissionService,
                              ActivityLogWriter activityLogWriter,
-                             NotificationService notificationService) {
+                             NotificationService notificationService,
+                             BrevoEmailService emailService,
+                             @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.invitationRepository = invitationRepository;
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.permissionService = permissionService;
         this.activityLogWriter = activityLogWriter;
         this.notificationService = notificationService;
+        this.emailService = emailService;
+        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
     @Transactional
@@ -91,6 +103,13 @@ public class InvitationService {
                 "role=" + role);
 
         notificationService.invitationReceived(invitation);
+        try {
+            emailService.sendWorkspaceInvitation(invitee.getEmail(), invitee.getName(),
+                    actor.getUser().getName(), actor.getWorkspace().getName(), role.name(),
+                    frontendUrl + "/invitations");
+        } catch (RuntimeException ex) {
+            log.error("Could not send the workspace invitation email through Brevo");
+        }
 
         return InvitationResponse.from(invitation);
     }

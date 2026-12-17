@@ -5,6 +5,8 @@ import com.teamcanvas.auth.dto.ForgotPasswordRequest;
 import com.teamcanvas.auth.dto.LoginRequest;
 import com.teamcanvas.auth.dto.RegisterRequest;
 import com.teamcanvas.auth.dto.ResetPasswordRequest;
+import com.teamcanvas.auth.dto.RequestLoginCodeRequest;
+import com.teamcanvas.auth.dto.VerifyLoginCodeRequest;
 import com.teamcanvas.user.dto.UserResponse;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,6 +41,17 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return withRefreshCookie(authService.login(request));
+    }
+
+    @PostMapping("/login-code/request")
+    public ResponseEntity<Void> requestLoginCode(@Valid @RequestBody RequestLoginCodeRequest request) {
+        authService.requestLoginCode(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/login-code/verify")
+    public ResponseEntity<AuthResponse> verifyLoginCode(@Valid @RequestBody VerifyLoginCodeRequest request) {
+        return withRefreshCookie(authService.verifyLoginCode(request.email(), request.code()));
     }
 
     @PostMapping("/forgot-password")

@@ -46,6 +46,13 @@ export function AuthProvider({ children }) {
     return loggedInUser;
   }, []);
 
+  const loginWithCode = useCallback(async (credentials) => {
+    const loggedInUser = await authService.loginWithCode(credentials);
+    setUser(loggedInUser);
+    setStatus("authenticated");
+    return loggedInUser;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authService.logout();
@@ -61,10 +68,12 @@ export function AuthProvider({ children }) {
       status,
       isAuthenticated: status === "authenticated",
       login,
+      loginWithCode,
+      requestLoginCode: authService.requestLoginCode,
       logout,
       register: authService.register,
     }),
-    [user, status, login, logout],
+    [user, status, login, loginWithCode, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

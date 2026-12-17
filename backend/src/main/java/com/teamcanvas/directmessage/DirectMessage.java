@@ -26,6 +26,12 @@ public class DirectMessage {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "delivered_at")
+    private Instant deliveredAt;
+
+    @Column(name = "read_at")
+    private Instant readAt;
+
     protected DirectMessage() {
     }
 
@@ -61,4 +67,9 @@ public class DirectMessage {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public Instant getDeliveredAt() { return deliveredAt; }
+    public Instant getReadAt() { return readAt; }
+    public void markDelivered(Instant at) { if (deliveredAt == null) deliveredAt = at; }
+    public void markRead(Instant at) { markDelivered(at); if (readAt == null) readAt = at; }
 }

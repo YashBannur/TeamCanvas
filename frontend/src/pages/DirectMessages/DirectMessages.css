@@ -95,6 +95,40 @@
   cursor: pointer;
 }
 
+.direct-messages__person-copy { flex: 1; }
+
+.direct-messages__presence {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border: 2px solid var(--app-card);
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 1px rgb(239 68 68 / 24%);
+}
+
+.direct-messages__presence.is-online {
+  background: #22c55e;
+  box-shadow: 0 0 0 1px rgb(34 197 94 / 26%);
+}
+
+.direct-messages__presence.is-offline { background: #ef4444; }
+
+.direct-messages__unread {
+  display: grid;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  background: #22c55e;
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
 .direct-messages__person:hover,
 .direct-messages__person.is-active {
   background: var(--app-hover);
@@ -182,14 +216,36 @@
 }
 
 .direct-messages__bubble time {
-  display: block;
   color: var(--app-muted);
   font-size: 0.75rem;
-  text-align: right;
 }
 
-.direct-messages__bubble.is-mine time {
-  color: rgb(255 255 255 / 78%);
+.direct-messages__message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.direct-messages__bubble.is-mine time { color: rgb(255 255 255 / 78%); }
+
+.direct-messages__ticks {
+  color: rgb(255 255 255 / 65%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: -0.14em;
+  line-height: 1;
+}
+
+.direct-messages__ticks.is-read {
+  color: #5ee7ff;
+}
+
+.direct-messages__online-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .direct-messages__composer {

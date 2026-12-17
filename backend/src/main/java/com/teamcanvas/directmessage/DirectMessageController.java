@@ -56,4 +56,17 @@ public class DirectMessageController {
         return service.send(
                 principal.getId(), conversationId, request.content());
     }
+
+    @PostMapping("/conversations/{conversationId}/messages/{messageId}/delivered")
+    public void markDelivered(@AuthenticationPrincipal UserPrincipal principal,
+                              @PathVariable Long conversationId,
+                              @PathVariable Long messageId) {
+        service.markDelivered(principal.getId(), conversationId, messageId);
+    }
+
+    @PostMapping("/conversations/{conversationId}/read")
+    public void markConversationRead(@AuthenticationPrincipal UserPrincipal principal,
+                                     @PathVariable Long conversationId) {
+        service.markConversationRead(principal.getId(), conversationId);
+    }
 }

@@ -10,8 +10,11 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const WS_URL = `${API_URL.replace(/\/+$/, "").replace(/^http/, "ws")}/ws`;
 
 function addUniqueMessage(current, incoming) {
-  if (current.some((message) => message.id === incoming.id)) {
-    return current;
+  const existingIndex = current.findIndex((message) => message.id === incoming.id);
+  if (existingIndex >= 0) {
+    const updated = [...current];
+    updated[existingIndex] = { ...updated[existingIndex], ...incoming };
+    return updated;
   }
   return [...current, incoming];
 }
@@ -26,6 +29,7 @@ export default function DirectMessages() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [presence, setPresence] = useState({});
   const activeConversationRef = useRef(null);
   const messageListRef = useRef(null);
 
@@ -53,6 +57,12 @@ export default function DirectMessages() {
         if (!cancelled) {
           setContacts(nextContacts);
           setConversations(nextConversations);
+          setPresence((current) => {
+            const next = { ...current };
+            [...nextContacts, ...nextConversations.map((item) => ({ userId: item.otherUserId, online: item.online }))]
+              .forEach((person) => { next[person.userId] ??= Boolean(person.online); });
+            return next;
+          });
         }
       })
       .catch(() => {
@@ -82,12 +92,25 @@ export default function DirectMessages() {
           : {};
       },
       onConnect: () => {
+        client.subscribe("/user/queue/presence", (frame) => {
+          const update = JSON.parse(frame.body);
+          setPresence((current) => ({ ...current, [update.userId]: update.online }));
+        });
         client.subscribe("/user/queue/direct-messages", (frame) => {
           const incoming = JSON.parse(frame.body);
           const active = activeConversationRef.current;
 
           if (active?.conversationId === incoming.conversationId) {
             setMessages((current) => addUniqueMessage(current, incoming));
+          }
+
+          if (incoming.senderId !== user?.id) {
+            if (!incoming.deliveredAt) {
+              directMessageService.markDelivered(incoming.conversationId, incoming.id).catch(() => {});
+            }
+            if (active?.conversationId === incoming.conversationId && !incoming.readAt) {
+              directMessageService.markRead(incoming.conversationId).then(refreshLists).catch(() => {});
+            }
           }
 
           refreshLists().catch(() => {});
@@ -114,10 +137,15 @@ export default function DirectMessages() {
     }
 
     let cancelled = false;
-    directMessageService
-      .getMessages(activeConversation.conversationId)
-      .then((items) => {
-        if (!cancelled) setMessages(items);
+    const conversationId = activeConversation.conversationId;
+    directMessageService.getMessages(conversationId)
+      .then(async (items) => {
+        if (cancelled) return;
+        setMessages(items);
+        await Promise.all(items.filter((message) => message.senderId !== user?.id)
+          .map((message) => directMessageService.markDelivered(conversationId, message.id).catch(() => {})));
+        await directMessageService.markRead(conversationId).catch(() => {});
+        await refreshLists().catch(() => {});
       })
       .catch(() => {
         if (!cancelled) setError("Could not load this conversation.");
@@ -126,7 +154,7 @@ export default function DirectMessages() {
     return () => {
       cancelled = true;
     };
-  }, [activeConversation]);
+  }, [activeConversation, user, refreshLists]);
 
   useEffect(() => {
     messageListRef.current?.scrollTo({
@@ -175,6 +203,7 @@ export default function DirectMessages() {
   const contactById = new Map(contacts.map((contact) => [contact.userId, contact]));
   const listedContactIds = new Set(conversations.map((item) => item.otherUserId));
   const newContacts = contacts.filter((contact) => !listedContactIds.has(contact.userId));
+  const isOnline = (id, fallback = false) => presence[id] ?? fallback;
 
   return (
     <section className="direct-messages">
@@ -213,6 +242,11 @@ export default function DirectMessages() {
                     <strong>{conversation.otherUserName}</strong>
                     <small>{conversation.otherUserEmail}</small>
                   </span>
+                  <span className={`direct-messages__presence ${isOnline(conversation.otherUserId, conversation.online) ? "is-online" : "is-offline"}`}
+                    title={isOnline(conversation.otherUserId, conversation.online) ? "Online" : "Offline"} />
+                  {conversation.unreadCount > 0 && <span className="direct-messages__unread" aria-label={`${conversation.unreadCount} unread messages`}>
+                    {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
+                  </span>}
                 </button>
               ))}
 
@@ -233,6 +267,8 @@ export default function DirectMessages() {
                         <strong>{contact.name}</strong>
                         <small>{contact.email}</small>
                       </span>
+                      <span className={`direct-messages__presence ${isOnline(contact.userId, contact.online) ? "is-online" : "is-offline"}`}
+                        title={isOnline(contact.userId, contact.online) ? "Online" : "Offline"} />
                     </button>
                   ))}
                 </>
@@ -256,7 +292,10 @@ export default function DirectMessages() {
                 </span>
                 <div>
                   <strong>{activeConversation.otherUserName}</strong>
-                  <small>{activeConversation.otherUserEmail}</small>
+                  <small className="direct-messages__online-label">
+                    <i className={`direct-messages__presence ${isOnline(activeConversation.otherUserId, activeConversation.online) ? "is-online" : "is-offline"}`} />
+                    {isOnline(activeConversation.otherUserId, activeConversation.online) ? "Online" : "Offline"}
+                  </small>
                 </div>
               </header>
 
@@ -277,12 +316,19 @@ export default function DirectMessages() {
                         <strong>{message.senderName}</strong>
                       )}
                       <p>{message.content}</p>
-                      <time dateTime={message.createdAt}>
-                        {new Date(message.createdAt).toLocaleTimeString([], {
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </time>
+                      <div className="direct-messages__message-meta">
+                        <time dateTime={message.createdAt}>
+                          {new Date(message.createdAt).toLocaleTimeString([], {
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                        {message.senderId === user?.id && <span className={`direct-messages__ticks ${message.readAt ? "is-read" : ""}`}
+                          aria-label={message.readAt ? "Read" : message.deliveredAt ? "Delivered" : "Sent"}
+                          title={message.readAt ? "Read" : message.deliveredAt ? "Delivered" : "Sent"}>
+                          {message.deliveredAt ? "✓✓" : "✓"}
+                        </span>}
+                      </div>
                     </article>
                   ))
                 )}

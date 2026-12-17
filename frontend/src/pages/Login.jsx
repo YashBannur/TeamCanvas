@@ -31,12 +31,14 @@ function getSavedTheme() {
 }
 
 export default function Login() {
-  const { status, isAuthenticated, login } = useAuth();
+  const { status, isAuthenticated, login, loginWithCode, requestLoginCode } = useAuth();
   const location = useLocation();
 
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loginMode, setLoginMode] = useState("password");
+  const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [theme, setTheme] = useState(getSavedTheme);
@@ -75,6 +77,32 @@ export default function Login() {
     try {
       await login({ email: email.trim(), password });
       // On success the page redirects by itself (see the <Navigate> above).
+    } catch (err) {
+      setError(parseApiError(err));
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRequestCode(event) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await requestLoginCode(email.trim());
+      setLoginMode("code");
+    } catch (err) {
+      setError(parseApiError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleVerifyCode(event) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await loginWithCode({ email: email.trim(), code: code.trim() });
     } catch (err) {
       setError(parseApiError(err));
       setSubmitting(false);
@@ -165,7 +193,7 @@ export default function Login() {
             {notice && <div className="auth-notice" role="status">{notice}</div>}
             {showAlert && <div className="auth-alert" role="alert">{error.message}</div>}
 
-            <form onSubmit={handleSubmit} noValidate>
+            <form onSubmit={loginMode === "password" ? handleSubmit : loginMode === "request" ? handleRequestCode : handleVerifyCode} noValidate>
               <label htmlFor="login-email">Email address</label>
               <div className={`auth-input-wrap ${fieldErrors.email ? "has-error" : ""}`}>
                 <Mail size={18} />
@@ -185,6 +213,7 @@ export default function Login() {
                 <p className="auth-field-error" id="login-email-error">{fieldErrors.email}</p>
               )}
 
+              {loginMode === "password" && <>
               <label htmlFor="login-password">Password</label>
               <div className={`auth-input-wrap ${fieldErrors.password ? "has-error" : ""}`}>
                 <LockKeyhole size={18} />
@@ -213,19 +242,42 @@ export default function Login() {
               )}
 
               <p className="auth-forgot-link"><Link to="/forgot-password">Forgot password?</Link></p>
+              </>}
+
+              {loginMode === "code" && <>
+                <label htmlFor="login-code">Email code</label>
+                <div className="auth-input-wrap">
+                  <Mail size={18} />
+                  <input id="login-code" inputMode="numeric" autoComplete="one-time-code"
+                    placeholder="Enter your 6-digit code" value={code}
+                    onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                    pattern="[0-9]{6}" maxLength={6} required />
+                </div>
+                <p className="auth-description">If an account matches, a code has been sent. It expires in 5 minutes.</p>
+              </>}
 
               <button className="auth-submit" type="submit" disabled={submitting}>
                 {submitting ? (
                   <>
-                    <span className="auth-spinner" aria-hidden="true" /> Logging in…
+                    <span className="auth-spinner" aria-hidden="true" /> {loginMode === "request" ? "Sending code…" : loginMode === "code" ? "Verifying…" : "Logging in…"}
                   </>
                 ) : (
                   <>
-                    Log in <ArrowRight size={18} />
+                    {loginMode === "request" ? "Email me a code" : loginMode === "code" ? "Verify and log in" : "Log in"} <ArrowRight size={18} />
                   </>
                 )}
               </button>
             </form>
+
+            {loginMode === "password" ? (
+              <button type="button" className="auth-card-footer auth-mode-switch"
+                onClick={() => setLoginMode("request")}>Log in with an email code</button>
+            ) : (
+              <button type="button" className="auth-card-footer auth-mode-switch"
+                onClick={() => { setLoginMode("password"); setCode(""); setError(null); }}>Use your password</button>
+            )}
+            {loginMode === "code" && <button type="button" className="auth-mode-resend"
+              onClick={handleRequestCode} disabled={submitting}>Send another code</button>}
 
             <p className="auth-card-footer">
               Don't have an account? <Link to="/register">Sign up</Link>

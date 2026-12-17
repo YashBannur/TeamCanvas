@@ -7,5 +7,7 @@ public record DirectConversationResponse(
         Long otherUserId,
         String otherUserName,
         String otherUserEmail,
-        Instant lastMessageAt) {
+        Instant lastMessageAt,
+        long unreadCount,
+        boolean online) {
 }

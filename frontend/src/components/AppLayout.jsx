@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import PresenceConnection from './PresenceConnection';
 import './AppLayout.css';
 
 const SPOTLIGHT_SELECTOR = '.workspace-card, .project-card, .analytics-metric, .analytics-chart-card';
@@ -23,6 +24,7 @@ export default function AppLayout() {
 
   return (
     <div className="app-shell" onPointerMove={updateCardSpotlight}>
+      <PresenceConnection />
       {mobileDrawerOpen && (
         <div
           className="mobile-drawer-backdrop"

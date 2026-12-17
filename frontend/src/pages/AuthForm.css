@@ -155,6 +155,27 @@
 
 .password-recovery-success svg { flex: 0 0 auto; margin-top: 1px; }
 
+.auth-mode-switch,
+.auth-mode-resend {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--auth-accent, #a99bff);
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+
+.auth-mode-switch { margin-top: 16px; }
+.auth-mode-resend { margin-top: 10px; font-size: 13px; }
+.auth-mode-switch:hover,
+.auth-mode-resend:hover { text-decoration: underline; }
+.auth-mode-switch:disabled,
+.auth-mode-resend:disabled { cursor: wait; opacity: .65; }
+
 :root[data-theme='dark'] .password-recovery-success { color: #6ee7b7; }
 
 @media (max-width: 600px) {

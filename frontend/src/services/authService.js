@@ -14,6 +14,16 @@ export async function login({ email, password }) {
   return data.user;
 }
 
+export async function requestLoginCode(email) {
+  await api.post("/api/auth/login-code/request", { email });
+}
+
+export async function loginWithCode({ email, code }) {
+  const { data } = await api.post("/api/auth/login-code/verify", { email, code });
+  setAccessToken(data.accessToken);
+  return data.user;
+}
+
 export async function requestPasswordReset(email) {
   await api.post("/api/auth/forgot-password", { email });
 }

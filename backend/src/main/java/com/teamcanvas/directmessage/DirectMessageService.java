@@ -22,21 +22,27 @@ public class DirectMessageService {
     private final DirectMessageRepository messageRepository;
     private final EntityManager entityManager;
     private final SimpMessagingTemplate messagingTemplate;
+    private final PresenceService presenceService;
 
     public DirectMessageService(
             DirectConversationRepository conversationRepository,
             DirectMessageRepository messageRepository,
             EntityManager entityManager,
-            SimpMessagingTemplate messagingTemplate) {
+            SimpMessagingTemplate messagingTemplate,
+            PresenceService presenceService) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.entityManager = entityManager;
         this.messagingTemplate = messagingTemplate;
+        this.presenceService = presenceService;
     }
 
     @Transactional(readOnly = true)
     public List<DirectMessageContactResponse> contacts(Long userId) {
-        return conversationRepository.findContacts(userId);
+        return conversationRepository.findContacts(userId).stream()
+                .map(contact -> new DirectMessageContactResponse(contact.userId(), contact.name(),
+                        contact.email(), presenceService.isOnline(contact.userId())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +92,26 @@ public class DirectMessageService {
         Collections.reverse(chronological);
 
         return chronological.stream().map(this::toMessageResponse).toList();
+    }
+
+    @Transactional
+    public void markDelivered(Long userId, Long conversationId, Long messageId) {
+        requireParticipant(userId, conversationId);
+        DirectMessage message = messageRepository.findMessage(conversationId, messageId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
+        if (message.getSender().getId().equals(userId)) return;
+        message.markDelivered(java.time.Instant.now());
+        publishReceipt(message);
+    }
+
+    @Transactional
+    public void markConversationRead(Long userId, Long conversationId) {
+        requireParticipant(userId, conversationId);
+        java.time.Instant now = java.time.Instant.now();
+        for (DirectMessage message : messageRepository.findUnreadForRecipient(conversationId, userId)) {
+            message.markRead(now);
+            publishReceipt(message);
+        }
     }
 
     @Transactional
@@ -140,7 +166,9 @@ public class DirectMessageService {
                 other.getId(),
                 other.getName(),
                 other.getEmail(),
-                conversation.getLastMessageAt());
+                conversation.getLastMessageAt(),
+                messageRepository.countUnread(conversation.getId(), userId),
+                presenceService.isOnline(other.getId()));
     }
 
     private DirectMessageResponse toMessageResponse(DirectMessage message) {
@@ -150,6 +178,17 @@ public class DirectMessageService {
                 message.getSender().getId(),
                 message.getSender().getName(),
                 message.getContent(),
-                message.getCreatedAt());
+                message.getCreatedAt(),
+                message.getDeliveredAt(),
+                message.getReadAt());
+    }
+
+    private void publishReceipt(DirectMessage message) {
+        DirectMessageResponse response = toMessageResponse(message);
+        DirectConversation conversation = message.getConversation();
+        messagingTemplate.convertAndSendToUser(conversation.getUserLow().getEmail(),
+                "/queue/direct-messages", response);
+        messagingTemplate.convertAndSendToUser(conversation.getUserHigh().getEmail(),
+                "/queue/direct-messages", response);
     }
 }

@@ -16,9 +16,14 @@ import com.teamcanvas.user.dto.UserResponse;
 import java.time.Instant;
 import java.time.Duration;
 import java.util.Locale;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -51,7 +56,13 @@ public class AuthService {
     private final String frontendUrl;
     private final Duration resetExpiry;
     private final Duration resetResendCooldown;
+    private final EmailLoginCodeRepository emailLoginCodeRepository;
+    private final Duration loginCodeExpiry;
+    private final Duration loginCodeResendCooldown;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int MAX_LOGIN_CODE_ATTEMPTS = 5;
 
+    @Autowired
     public AuthService(UserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordEncoder passwordEncoder,
@@ -62,7 +73,10 @@ public class AuthService {
                        BrevoEmailService emailService,
                        @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
                        @Value("${app.password-reset.expiry:20m}") Duration resetExpiry,
-                       @Value("${app.password-reset.resend-cooldown:1m}") Duration resetResendCooldown) {
+                       @Value("${app.password-reset.resend-cooldown:1m}") Duration resetResendCooldown,
+                       EmailLoginCodeRepository emailLoginCodeRepository,
+                       @Value("${app.login-code.expiry:5m}") Duration loginCodeExpiry,
+                       @Value("${app.login-code.resend-cooldown:1m}") Duration loginCodeResendCooldown) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -74,6 +88,21 @@ public class AuthService {
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
         this.resetExpiry = resetExpiry;
         this.resetResendCooldown = resetResendCooldown;
+        this.emailLoginCodeRepository = emailLoginCodeRepository;
+        this.loginCodeExpiry = loginCodeExpiry;
+        this.loginCodeResendCooldown = loginCodeResendCooldown;
+    }
+
+    /** Retained for existing unit tests and callers that only exercise password authentication. */
+    AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
+                PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
+                JwtService jwtService, AppProperties properties,
+                PasswordResetTokenRepository passwordResetTokenRepository,
+                BrevoEmailService emailService, String frontendUrl,
+                Duration resetExpiry, Duration resetResendCooldown) {
+        this(userRepository, refreshTokenRepository, passwordEncoder, authenticationManager,
+                jwtService, properties, passwordResetTokenRepository, emailService, frontendUrl,
+                resetExpiry, resetResendCooldown, null, Duration.ofMinutes(5), Duration.ofMinutes(1));
     }
 
     @Transactional
@@ -83,7 +112,64 @@ public class AuthService {
             throw new ConflictException("An account with this email already exists");
         }
         User user = new User(request.name().trim(), email, passwordEncoder.encode(request.password()));
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        try {
+            emailService.sendWelcome(saved.getEmail(), saved.getName());
+        } catch (RuntimeException ex) {
+            log.error("Could not send the welcome email through Brevo");
+        }
+        return UserResponse.from(saved);
+    }
+
+    /** Sends a short-lived login code. The response is deliberately identical for known and unknown addresses. */
+    @Transactional
+    public void requestLoginCode(String suppliedEmail) {
+        String email = Emails.normalize(suppliedEmail);
+        userRepository.findByEmail(email).ifPresent(user -> {
+            Instant now = Instant.now();
+            if (emailLoginCodeRepository.existsByUser_IdAndCreatedAtAfter(
+                    user.getId(), now.minus(loginCodeResendCooldown))) return;
+
+            emailLoginCodeRepository.deleteByUser_Id(user.getId());
+            String code = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+            emailLoginCodeRepository.save(new EmailLoginCode(
+                    user, sha256Hex(code), now.plus(loginCodeExpiry)));
+            try {
+                emailService.sendLoginCode(user.getEmail(), user.getName(), code, loginCodeExpiry.toMinutes());
+            } catch (RuntimeException ex) {
+                log.error("Could not send a login code through Brevo");
+            }
+        });
+    }
+
+    @Transactional(noRollbackFor = UnauthorizedException.class)
+    public AuthResult verifyLoginCode(String suppliedEmail, String code) {
+        String email = Emails.normalize(suppliedEmail);
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UnauthorizedException("The code is invalid or expired"));
+        EmailLoginCode stored = emailLoginCodeRepository
+                .findTopByUser_IdAndUsedFalseOrderByCreatedAtDesc(user.getId())
+                .orElseThrow(() -> new UnauthorizedException("The code is invalid or expired"));
+        if (stored.isExpired(Instant.now()) || stored.getAttempts() >= MAX_LOGIN_CODE_ATTEMPTS) {
+            stored.markUsed();
+            throw new UnauthorizedException("The code is invalid or expired");
+        }
+        if (!MessageDigest.isEqual(stored.getCodeHash().getBytes(StandardCharsets.US_ASCII),
+                sha256Hex(code).getBytes(StandardCharsets.US_ASCII))) {
+            stored.recordFailedAttempt();
+            throw new UnauthorizedException("The code is invalid or expired");
+        }
+        stored.markUsed();
+        return issueTokens(user);
+    }
+
+    private static String sha256Hex(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 
     @Transactional
