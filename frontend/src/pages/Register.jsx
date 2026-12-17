@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -8,7 +8,9 @@ import {
   Folder,
   LockKeyhole,
   Mail,
+  Moon,
   PanelsTopLeft,
+  Sun,
   UserRound,
   Users,
   Zap,
@@ -28,6 +30,24 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem("teamcanvas-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const theme = darkMode ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem("teamcanvas-theme", theme);
+    } catch {
+      // Keep signup usable when browser storage is unavailable.
+    }
+  }, [darkMode]);
 
   // These are exactly the rules the backend enforces (8-72 characters, a letter and a number).
   const requirements = [
@@ -83,7 +103,7 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-register-page">
+    <div className={`auth-register-page ${darkMode ? "theme-dark" : "theme-light"}`}>
       <header className="auth-topbar auth-register-topbar">
         <Link to="/" className="auth-brand">
           <span className="auth-brand-icon">
@@ -92,9 +112,18 @@ export default function Register() {
           <span>TeamCanvas</span>
         </Link>
 
-        <p>
-          Already have an account? <Link to="/login">Log in</Link>
-        </p>
+        <div className="auth-register-topbar-actions">
+          <button
+            type="button"
+            className="auth-theme-toggle"
+            onClick={() => setDarkMode((value) => !value)}
+            aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+            title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <p>Already have an account? <Link to="/login">Log in</Link></p>
+        </div>
       </header>
 
       <main className="auth-register-main">

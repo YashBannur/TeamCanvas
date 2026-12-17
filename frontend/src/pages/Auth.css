@@ -371,6 +371,41 @@
   max-width: 1440px;
 }
 
+.auth-register-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.auth-register-topbar-actions > p {
+  margin: 0;
+  color: #505771;
+  font-size: 13px;
+}
+
+.auth-register-topbar-actions > p a {
+  margin-left: 7px;
+  color: #5146e5;
+  font-weight: 700;
+}
+
+.auth-theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dfe3ef;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 72%);
+  color: #5146e5;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.auth-theme-toggle:hover {
+  transform: translateY(-1px);
+  background: #fff;
+}
+
 
 .auth-register-main {
   display: grid;
@@ -843,6 +878,81 @@
 .auth-topbar > p a:hover {
   color: #392dcc;
   text-decoration: underline;
+}
+
+/* Signup theme follows the same saved preference as the rest of TeamCanvas. */
+.auth-register-page.theme-dark {
+  color: #eef0fb;
+  background:
+    radial-gradient(ellipse at 6% 28%, rgb(93 63 190 / 28%), transparent 36%),
+    radial-gradient(ellipse at 94% 26%, rgb(18 111 143 / 25%), transparent 36%),
+    linear-gradient(135deg, #090d19 0%, #11172a 54%, #0b1220 100%);
+}
+
+.auth-register-page.theme-dark .auth-brand,
+.auth-register-page.theme-dark .auth-card h1,
+.auth-register-page.theme-dark .auth-card form > label,
+.auth-register-page.theme-dark .auth-label-row label,
+.auth-register-page.theme-dark .auth-decoration strong {
+  color: #f3f4ff;
+}
+
+.auth-register-page.theme-dark .auth-topbar > p,
+.auth-register-page.theme-dark .auth-register-topbar-actions > p,
+.auth-register-page.theme-dark .auth-description,
+.auth-register-page.theme-dark .auth-password-rules,
+.auth-register-page.theme-dark .auth-decoration p,
+.auth-register-page.theme-dark .auth-terms {
+  color: #aab4ce;
+}
+
+.auth-register-page.theme-dark .auth-card {
+  border-color: #303951;
+  background: rgb(17 23 41 / 94%);
+  box-shadow: 0 24px 75px rgb(0 0 0 / 32%);
+}
+
+.auth-register-page.theme-dark .auth-input-wrap {
+  border-color: #3a4561;
+  background: #0d1322;
+  color: #a6b0ca;
+}
+
+.auth-register-page.theme-dark .auth-input-wrap input {
+  color: #f3f4ff;
+}
+
+.auth-register-page.theme-dark .auth-input-wrap input::placeholder {
+  color: #7f8aa7;
+}
+
+.auth-register-page.theme-dark .auth-theme-toggle {
+  border-color: #39425b;
+  background: #171e31;
+  color: #c1b8ff;
+}
+
+.auth-register-page.theme-dark .auth-theme-toggle:hover {
+  background: #242d45;
+}
+
+.auth-register-page.theme-dark .auth-eyebrow {
+  color: #aaa0ff;
+}
+
+.auth-register-page.theme-dark .auth-floating-card {
+  border-color: #36405a;
+  background: rgb(22 29 48 / 90%);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 24%);
+}
+
+.auth-register-page.theme-dark .auth-task-line {
+  background: #303a54;
+}
+
+.auth-register-page.theme-dark .auth-decor-benefits > div > span {
+  background: #252343;
+  color: #b4aaff;
 }
 
 /* Login and registration page header positioning */
