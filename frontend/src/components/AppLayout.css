@@ -506,3 +506,16 @@
 @media (prefers-reduced-motion: reduce) {
   .app-loading *, .app-loading *::before, .app-loading *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* Keep the header theme control dark in dark mode, including its hover state. */
+:root[data-theme='dark'] .app-shell .app-topbar .topbar-actions .theme-switch {
+  color: #aeb8d1 !important;
+  background: transparent !important;
+}
+
+:root[data-theme='dark'] .app-shell .app-topbar .topbar-actions .theme-switch:is(:hover, :focus-visible) {
+  color: #e6e1ff !important;
+  background: #292e40 !important;
+  box-shadow: 0 0 0 1px rgb(164 145 255 / 24%);
+  filter: none !important;
+}

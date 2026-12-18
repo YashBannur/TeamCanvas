@@ -655,6 +655,14 @@
   background: linear-gradient(100deg, rgb(124 77 255 / 14%), rgb(33 211 231 / 7%));
 }
 
+:root[data-theme='dark'] .app-shell .theme-switch:hover:not(:disabled),
+:root[data-theme='dark'] .app-shell .theme-switch:focus-visible {
+  color: #d8d2ff !important;
+  background-color: #292e40 !important;
+  box-shadow: 0 0 0 1px rgb(164 145 255 / 22%);
+  filter: none;
+}
+
 :root[data-theme='dark'] .app-shell .sidebar-footer > .icon-button:hover:not(:disabled),
 :root[data-theme='dark'] .app-shell .sidebar-footer > .icon-button:focus-visible {
   color: #f4f5ff !important;
