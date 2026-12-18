@@ -558,6 +558,21 @@
   filter: brightness(1.06);
 }
 
+/* Fade theme-driven colors consistently across every routed page and shared form. */
+:root[data-theme] body,
+:root[data-theme] body :where(*) {
+  transition-property: color, background-color, border-color, box-shadow, fill, stroke, transform, opacity;
+  transition-duration: 240ms;
+  transition-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] body,
+  :root[data-theme] body :where(*) {
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .app-shell .button-primary:not(:disabled):hover,
 .app-shell .direct-messages__composer button:not(:disabled):hover {
   box-shadow: 0 8px 22px color-mix(in srgb, var(--primary-color) 35%, transparent);
@@ -638,6 +653,13 @@
 :root[data-theme='dark'] .app-shell .sidebar-link:hover:not(.active) {
   color: #eef2ff;
   background: linear-gradient(100deg, rgb(124 77 255 / 14%), rgb(33 211 231 / 7%));
+}
+
+:root[data-theme='dark'] .app-shell .sidebar-footer > .icon-button:hover:not(:disabled),
+:root[data-theme='dark'] .app-shell .sidebar-footer > .icon-button:focus-visible {
+  color: #f4f5ff !important;
+  background-color: #292e40 !important;
+  filter: none;
 }
 
 :root[data-theme='dark'] .app-shell .button-primary {
