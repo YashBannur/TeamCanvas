@@ -709,3 +709,24 @@
   box-shadow: 0 0 18px rgb(33 211 231 / 25%);
   content: '';
 }
+
+/* Keep shared empty states readable when the application is in dark mode. */
+:root[data-theme='dark'] .app-shell .tc-empty-state {
+  color: var(--app-text);
+  background: linear-gradient(135deg, #141a2b, #0e1528);
+  border-color: var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+:root[data-theme='dark'] .app-shell .tc-empty-state__icon {
+  color: #c1b8ff;
+  background-color: #252343;
+}
+
+:root[data-theme='dark'] .app-shell .tc-empty-state__title {
+  color: var(--app-text);
+}
+
+:root[data-theme='dark'] .app-shell .tc-empty-state__description {
+  color: var(--app-muted);
+}
