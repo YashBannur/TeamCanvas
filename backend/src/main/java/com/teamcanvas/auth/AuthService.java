@@ -57,6 +57,7 @@ public class AuthService {
     private final Duration resetExpiry;
     private final Duration resetResendCooldown;
     private final EmailLoginCodeRepository emailLoginCodeRepository;
+    private final GoogleTokenVerifier googleTokenVerifier;
     private final Duration loginCodeExpiry;
     private final Duration loginCodeResendCooldown;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -75,6 +76,7 @@ public class AuthService {
                        @Value("${app.password-reset.expiry:20m}") Duration resetExpiry,
                        @Value("${app.password-reset.resend-cooldown:1m}") Duration resetResendCooldown,
                        EmailLoginCodeRepository emailLoginCodeRepository,
+                       GoogleTokenVerifier googleTokenVerifier,
                        @Value("${app.login-code.expiry:5m}") Duration loginCodeExpiry,
                        @Value("${app.login-code.resend-cooldown:1m}") Duration loginCodeResendCooldown) {
         this.userRepository = userRepository;
@@ -89,6 +91,7 @@ public class AuthService {
         this.resetExpiry = resetExpiry;
         this.resetResendCooldown = resetResendCooldown;
         this.emailLoginCodeRepository = emailLoginCodeRepository;
+        this.googleTokenVerifier = googleTokenVerifier;
         this.loginCodeExpiry = loginCodeExpiry;
         this.loginCodeResendCooldown = loginCodeResendCooldown;
     }
@@ -102,7 +105,7 @@ public class AuthService {
                 Duration resetExpiry, Duration resetResendCooldown) {
         this(userRepository, refreshTokenRepository, passwordEncoder, authenticationManager,
                 jwtService, properties, passwordResetTokenRepository, emailService, frontendUrl,
-                resetExpiry, resetResendCooldown, null, Duration.ofMinutes(5), Duration.ofMinutes(1));
+                resetExpiry, resetResendCooldown, null, null, Duration.ofMinutes(5), Duration.ofMinutes(1));
     }
 
     @Transactional
@@ -185,6 +188,39 @@ public class AuthService {
         UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return issueTokens(user);
+    }
+
+    @Transactional
+    public AuthResult loginWithGoogle(String credential) {
+        GoogleTokenVerifier.GoogleIdentity identity = googleTokenVerifier.verify(credential);
+        String email = Emails.normalize(identity.email()).toLowerCase(Locale.ROOT);
+
+        User user = userRepository.findByGoogleSubject(identity.subject()).orElseGet(() -> {
+            User existing = userRepository.findByEmail(email).orElse(null);
+            if (existing != null) {
+                if (existing.getGoogleSubject() != null
+                        && !existing.getGoogleSubject().equals(identity.subject())) {
+                    throw new ConflictException("This email is linked to a different Google account");
+                }
+                existing.setGoogleSubject(identity.subject());
+                return userRepository.save(existing);
+            }
+
+            String displayName = identity.name() == null || identity.name().isBlank()
+                    ? email.substring(0, email.indexOf('@')) : identity.name().trim();
+            displayName = displayName.substring(0, Math.min(100, displayName.length()));
+            String randomPassword = TokenUtil.generateRawToken();
+            User created = new User(displayName, email, passwordEncoder.encode(randomPassword));
+            created.setGoogleSubject(identity.subject());
+            User saved = userRepository.save(created);
+            try {
+                emailService.sendWelcome(saved.getEmail(), saved.getName());
+            } catch (RuntimeException ex) {
+                log.error("Could not send the welcome email through Brevo");
+            }
+            return saved;
+        });
         return issueTokens(user);
     }
 

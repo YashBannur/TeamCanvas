@@ -14,6 +14,12 @@ export async function login({ email, password }) {
   return data.user;
 }
 
+export async function loginWithGoogle(credential) {
+  const { data } = await api.post("/api/auth/google", { credential });
+  setAccessToken(data.accessToken);
+  return data.user;
+}
+
 export async function requestLoginCode(email) {
   await api.post("/api/auth/login-code/request", { email });
 }

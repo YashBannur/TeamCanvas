@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,12 +16,13 @@ import {
   Zap,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { parseApiError } from "../utils/apiError";
 import "./Auth.css";
 import "./AuthForm.css";
 
 export default function Register() {
-  const { status, isAuthenticated, register, login } = useAuth();
+  const { status, isAuthenticated, register, login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -29,6 +30,7 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [darkMode, setDarkMode] = useState(() => {
     try {
@@ -58,6 +60,21 @@ export default function Register() {
 
   const fieldErrors = error?.fieldErrors ?? {};
   const showAlert = error && Object.keys(fieldErrors).length === 0;
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    setError(null);
+    setGoogleSubmitting(true);
+    try {
+      await loginWithGoogle(credential);
+    } catch (err) {
+      setError(parseApiError(err));
+      setGoogleSubmitting(false);
+    }
+  }, [loginWithGoogle]);
+
+  const handleGoogleError = useCallback((err) => {
+    setError({ message: err.message, fieldErrors: {} });
+  }, []);
 
   if (status === "loading") {
     return null;
@@ -228,6 +245,15 @@ export default function Register() {
               )}
             </button>
           </form>
+
+          <div className="auth-divider"><span /><small>or sign up with</small><span /></div>
+          <GoogleSignInButton
+            onCredential={handleGoogleCredential}
+            onError={handleGoogleError}
+            theme={darkMode ? "filled_black" : "outline"}
+            disabled={submitting || googleSubmitting}
+          />
+          {googleSubmitting && <p className="google-signin-status" role="status">Signing in with Google…</p>}
         </section>
 
         <aside className="auth-decoration" aria-hidden="true">

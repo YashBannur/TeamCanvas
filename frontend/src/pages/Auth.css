@@ -303,6 +303,41 @@
   font-size: 12px;
 }
 
+.google-signin {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+}
+
+.google-signin > div:first-child {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.google-signin iframe {
+  max-width: 100%;
+}
+
+.google-signin.is-disabled {
+  opacity: 0.6;
+}
+
+.google-signin-blocker {
+  position: absolute;
+  inset: 0;
+  cursor: wait;
+}
+
+.google-signin-status {
+  margin: 10px 0 0;
+  color: #727b96;
+  font-size: 12px;
+  text-align: center;
+}
+
 .auth-social-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -20,7 +20,7 @@ const api = axios.create({
 const refreshClient = axios.create({ baseURL: API_URL, withCredentials: true });
 
 // These calls are never retried after a 401: a 401 there means "wrong credentials", not "expired token".
-const AUTH_PATHS = ["/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout"];
+const AUTH_PATHS = ["/api/auth/login", "/api/auth/google", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout"];
 
 // ---- every request carries the access token (if we have one)
 api.interceptors.request.use((config) => {

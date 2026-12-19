@@ -281,7 +281,6 @@
   background: #6854dc;
   cursor: pointer;
 }
-
 .direct-messages__composer button:disabled {
   cursor: not-allowed;
   opacity: 0.5;

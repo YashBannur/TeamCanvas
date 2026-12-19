@@ -7,6 +7,7 @@ import com.teamcanvas.auth.dto.RegisterRequest;
 import com.teamcanvas.auth.dto.ResetPasswordRequest;
 import com.teamcanvas.auth.dto.RequestLoginCodeRequest;
 import com.teamcanvas.auth.dto.VerifyLoginCodeRequest;
+import com.teamcanvas.auth.dto.GoogleLoginRequest;
 import com.teamcanvas.user.dto.UserResponse;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,6 +42,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return withRefreshCookie(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        return withRefreshCookie(authService.loginWithGoogle(request.credential()));
     }
 
     @PostMapping("/login-code/request")

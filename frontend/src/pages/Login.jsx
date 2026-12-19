@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { parseApiError } from "../utils/apiError";
 import "./Auth.css";
 import "./AuthForm.css";
@@ -31,7 +32,7 @@ function getSavedTheme() {
 }
 
 export default function Login() {
-  const { status, isAuthenticated, login, loginWithCode, requestLoginCode } = useAuth();
+  const { status, isAuthenticated, login, loginWithCode, loginWithGoogle, requestLoginCode } = useAuth();
   const location = useLocation();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -40,6 +41,7 @@ export default function Login() {
   const [loginMode, setLoginMode] = useState("password");
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [theme, setTheme] = useState(getSavedTheme);
 
@@ -59,6 +61,21 @@ export default function Login() {
 
   const fieldErrors = error?.fieldErrors ?? {};
   const showAlert = error && Object.keys(fieldErrors).length === 0;
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    setError(null);
+    setGoogleSubmitting(true);
+    try {
+      await loginWithGoogle(credential);
+    } catch (err) {
+      setError(parseApiError(err));
+      setGoogleSubmitting(false);
+    }
+  }, [loginWithGoogle]);
+
+  const handleGoogleError = useCallback((err) => {
+    setError({ message: err.message, fieldErrors: {} });
+  }, []);
 
   // Still checking for an old session: show nothing instead of flashing the form.
   if (status === "loading") {
@@ -268,6 +285,15 @@ export default function Login() {
                 )}
               </button>
             </form>
+
+            <div className="auth-divider"><span /><small>or continue with</small><span /></div>
+            <GoogleSignInButton
+              onCredential={handleGoogleCredential}
+              onError={handleGoogleError}
+              theme={theme === "dark" ? "filled_black" : "outline"}
+              disabled={submitting || googleSubmitting}
+            />
+            {googleSubmitting && <p className="google-signin-status" role="status">Signing in with Google…</p>}
 
             {loginMode === "password" ? (
               <button type="button" className="auth-card-footer auth-mode-switch"
